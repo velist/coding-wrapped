@@ -56,12 +56,12 @@ function helpText(): string {
 
 Usage:
   npx github:velist/coding-wrapped [options]
-  npx github:velist/coding-wrapped --lan
+  npx github:velist/coding-wrapped --lan   (same Wi-Fi / LAN required)
   npx github:velist/coding-wrapped --demo
 
 Options:
   --demo           Load sample 2026 data (示例数据 / DEMO DATA)
-  --lan            Bind on the LAN and print a phone QR code with a one-time token
+  --lan            Bind on the LAN and print a phone QR code with a one-time token (same Wi-Fi / LAN required)
   --year <yyyy>    Year to scan (default: 2026)
   --port <n>       Port (default: ephemeral). Localhost unless --lan
   --no-open        Do not open the browser
@@ -146,9 +146,13 @@ async function main() {
       console.log("");
       console.log(renderTerminalQr(phoneUrl));
       console.log("");
+      console.log("  提示：请确保手机和电脑连接同一个 Wi-Fi / 局域网后再扫码。");
+      console.log("  Tip: Make sure your phone and computer are on the same Wi-Fi / local network before scanning.");
       console.log("  用手机扫上面的码。同一 Wi-Fi 下没有 token 打不开。");
     } else {
       console.log("  没找到局域网 IPv4，先用本机地址打开。");
+      console.log("  提示：请确保手机和电脑连接同一个 Wi-Fi / 局域网后再扫码。");
+      console.log("  Tip: Make sure your phone and computer are on the same Wi-Fi / local network before scanning.");
     }
     printStar();
     if (args.open) openBrowser(`${server.url}?token=${token}`);
@@ -162,8 +166,8 @@ async function main() {
 
   const server = await startServer(report, args.port);
   console.log(`  H5  ${server.url}`);
-  console.log("  手机同 Wi-Fi 扫码查看：加上 --lan 参数");
-  console.log("  Tip: pass --lan to show a QR code for your phone on the same Wi-Fi");
+  console.log("  手机同 Wi-Fi 扫码查看：加上 --lan 参数。请确保手机和电脑连接同一个 Wi-Fi / 局域网。");
+  console.log("  Tip: pass --lan to show a QR code for your phone. Phone and computer must be on the same Wi-Fi / local network.");
   printStar();
   if (args.open) openBrowser(server.url);
 

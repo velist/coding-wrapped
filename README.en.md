@@ -17,14 +17,16 @@ npx github:velist/coding-wrapped --lan
 npx github:velist/coding-wrapped --demo
 ```
 
+`--lan`: Make sure your phone and computer are on the same Wi-Fi / local network before scanning.
+
 - The default bind address is `127.0.0.1`.
-- `--lan` binds the LAN and prints a terminal QR code with a one-time token, so a phone on the same Wi-Fi can open the receipt. Requests without the token are rejected.
+- `--lan` binds the LAN and prints a terminal QR code with a one-time token, so a phone on the same Wi-Fi / local network can open the receipt. The phone and computer must be on the same Wi-Fi / local network. Requests without the token are rejected.
 - `--demo` loads sample data, marked DEMO DATA.
 
 | Flag | Meaning |
 | --- | --- |
 | `--demo` | Load sample data, marked DEMO DATA |
-| `--lan` | LAN viewing with a terminal QR code and access token |
+| `--lan` | LAN viewing with a terminal QR code and access token. Phone and computer must be on the same Wi-Fi / local network |
 | `--year 2026` | Year to scan. Default: 2026 |
 | `--port 4173` | Port. Default: ephemeral |
 | `--no-open` | Do not open the browser |
@@ -51,7 +53,7 @@ Missing folders, corrupt JSONL lines, and locked databases do not crash the CLI.
 - The H5 pages and poster only show aggregates, agent/model names, the persona, and the covered date range.
 - Code snippets, file paths, project names, raw prompts, and secrets stay out of the review.
 - Thanks / pushback phrases are stored as counts only.
-- `--lan` listens on the LAN only when you ask for it, and only with the token generated for that run.
+- `--lan` listens on the LAN only when you ask for it, and only with the token generated for that run. The phone and computer must be on the same Wi-Fi / local network.
 
 Claude Code keeps about 30 days of transcripts by default. Coverage follows whatever is still on disk.
 
