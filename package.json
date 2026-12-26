@@ -1,7 +1,7 @@
 {
   "name": "@velist/coding-wrapped",
-  "version": "1.2.0",
-  "description": "Your 2026 coding year on a personalized receipt with up to 9 interactive pages and a 9:16 poster. Reads 24 AI coding tools locally.",
+  "version": "1.3.0",
+  "description": "Your 2026 Human × AI annual dossier with up to 9 interactive pages and a 9:16 ID card. Reads 24 AI coding tools locally.",
   "type": "module",
   "license": "MIT",
   "bin": {

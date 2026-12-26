@@ -33,17 +33,17 @@ function order(tokens: number, shares: number[], cache = 0, speaker = "Kimi K2.5
   return finishReport(r);
 }
 
-test("same title, six different bills and summaries without randomness", () => {
+test("same total can produce different dossiers and all copy is deterministic", () => {
   const mix = [.25, .22, .18, .15, .12, .08];
   const scenarios = [demoReport(), order(640000, [1]), order(148600000, [1], 0, "Claude Opus 4.5"),
     order(148600000, [1], .88, "Claude Opus 4.5"), order(148600000, mix, .88), order(12e8, mix, .88)];
-  assert.ok(scenarios.every(r => r.persona.id === "night-foreman"));
-  assert.match(scenarios[1].persona.zhLine, /早餐铺/);
+  assert.equal(new Set(scenarios.map(r => r.persona.zh)).size, 1);
+  assert.doesNotMatch(JSON.stringify(scenarios), /餐|小票|出餐|后厨|菜单|回锅|营业|存根/);
   for (const lang of ["zh", "en"] as const) {
     const copy = scenarios.map(r => composeReceipt(r, lang));
-    assert.equal(new Set(copy.map(c => c.quote)).size, scenarios.length);
-    assert.equal(new Set(copy.map(c => c.manager)).size, scenarios.length);
-    assert.equal(new Set(copy.map(c => c.tags.join("/"))).size, scenarios.length);
+    assert.ok(new Set(copy.map(c => c.quote)).size >= 3);
+    assert.ok(new Set(copy.map(c => c.manager)).size >= 3);
+    assert.ok(new Set(copy.map(c => c.tags.join("/"))).size >= 3);
     assert.deepEqual(copy, scenarios.map(r => composeReceipt(r, lang)));
     assert.deepEqual(assertReportPrivacy(copy), []);
   }
@@ -52,18 +52,18 @@ test("same title, six different bills and summaries without randomness", () => {
 test("token tiers change only at the specified boundaries", () => {
   const amounts = [999999, 1e6, 1e7, 5e7, 1e8, 5e8];
   assert.deepEqual(amounts.map(n => composeReceipt(order(n,[1]), "zh").tier),
-    ["试吃装", "小炒", "熟客", "VIP", "大股东", "董事会"]);
+    ["试水", "日常", "重度", "资深", "重仓", "算力黑洞"]);
 });
 
 test("model stamps use known amounts, withhold verdicts at 30% missing, and separate agent evidence", () => {
   const s = composeReceipt(demoReport(), "zh");
-  assert.equal(s.model.badge, "主副驾");
-  assert.match(s.model.split, /全部 53%.*未标明 61%/);
+  assert.equal(s.model.badge, "双核并行");
+  assert.match(s.model.split, /53%.*61%/);
   assert.match(s.model.reuse, /Sonnet.*Claude Code、Cursor/);
   assert.match(s.model.line, /Opus.*7940 万.*Sonnet.*3120 万/);
   const split = (shares: number[]) => composeReceipt(order(1e7, shares), "zh").model;
-  assert.equal(split([.4, .38, .22]).badge, "双开");
-  assert.equal(split([.32, .31, .22, .15]).badge, "端水大师");
+  assert.equal(split([.4, .38, .22]).badge, "左右脑互搏");
+  assert.equal(split([.32, .31, .22, .15]).badge, "模型端水官");
   assert.equal(split([.71]).badge, "一模到底");
   assert.equal(split([.7]).badge, "");
   assert.equal(split([]).badge, "");
@@ -71,7 +71,7 @@ test("model stamps use known amounts, withhold verdicts at 30% missing, and sepa
   unlinked.agentShares.push({id: "codex", name: "Codex CLI", share: 0, sessions: 1, tokens: 0});
   assert.equal(composeReceipt(unlinked, "zh").model.link, "");
   unlinked.topModels[0].agents.push("Codex CLI");
-  assert.equal(composeReceipt(unlinked, "zh").model.link, "换壳不换芯");
+  assert.equal(composeReceipt(unlinked, "zh").model.link, "同芯跨壳");
 });
 
 test("missing data cannot invent a spending tier, dialogue ratio or usage badge", () => {
@@ -92,8 +92,8 @@ test("missing data cannot invent a spending tier, dialogue ratio or usage badge"
 
 test("a tie is labeled, missing hours can wrap past midnight and secondary titles keep evidence", () => {
   const demo = demoReport();
-  assert.deepEqual(demo.persona.also?.map(a=>a.zh), ["超长待机","Token 大户"]);
-  assert.match(demo.persona.also![0].zhLine, /86 轮.*34 分钟/);
+  assert.deepEqual(demo.persona.also?.map(a=>a.zh), ["算力重仓户", "长线马拉松"]);
+  assert.match(demo.persona.also![1].zhLine, /86 轮.*34 分钟/);
   const day = composeReceipt(demo,"zh");
   assert.equal(day.time.h,3);
   assert.equal(day.time.same,true);

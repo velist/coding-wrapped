@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { WrappedReport } from "./types.js";
 import { assertReportPrivacy } from "./privacy.js";
-import { composeReceipt } from "./receipt.js";
+import { composeDossier } from "./receipt.js";
 
 export interface HtmlOptions {
   hosted?: boolean;
@@ -35,7 +35,7 @@ export function renderHtml(report: WrappedReport, options: HtmlOptions = {}): st
   const app = fs.readFileSync(findFile("web/app.js"), "utf8");
   const qr = fs.readFileSync(findFile("vendor/qrcode.js"), "utf8");
   const payload = JSON.stringify(report).replace(/</g, "\\u003c");
-  const receipt = JSON.stringify({ zh: composeReceipt(report, "zh"), en: composeReceipt(report, "en") }).replace(/</g, "\\u003c");
+  const dossier = JSON.stringify({ zh: composeDossier(report, "zh"), en: composeDossier(report, "en") }).replace(/</g, "\\u003c");
   const hosted = options.hosted ? "true" : "false";
   const lan = JSON.stringify(options.lanAddresses ?? []).replace(/</g, "\\u003c");
   const preview = options.hosted
@@ -53,7 +53,7 @@ export function renderHtml(report: WrappedReport, options: HtmlOptions = {}): st
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${report.year} Coding Agent Wrapped</title>
-<meta name="description" content="${report.year} Coding Agent year-end receipt. Preview the demo, then generate your own receipt locally.">
+<meta name="description" content="${report.year} Human × AI annual dossier. Generate a local Coding Agent year in review with no uploads.">
 ${preview}<style>${css}</style>
 </head>
 <body${options.phoneView ? ' data-phone-view' : ''}>
@@ -61,7 +61,7 @@ ${preview}<style>${css}</style>
   <div class="stage" id="stage">
     <div class="viewport" id="viewport">
       <div class="track" id="track">${options.phoneView ? `<div class="page loading">
-        <strong>正在打印小票… / Printing your receipt…</strong>
+        <strong>正在启封年度档案… / Opening your annual dossier…</strong>
         <p>如果微信里一直打不开，请用手机相机重新扫码，在系统浏览器打开。</p>
         <p>If WeChat stalls, scan again with your camera and open in a browser.</p>
       </div>` : ""}</div>
@@ -76,7 +76,7 @@ ${preview}<style>${css}</style>
 </div>
 <script>${qr}</script>
 <script>window.__WRAPPED__ = ${payload}; window.__HOSTED__ = ${hosted}; window.__LAN__ = ${lan};</script>
-<script>window.__RECEIPT__ = ${receipt};</script>
+<script>window.__DOSSIER__ = ${dossier};</script>
 <script>${app}</script>
 </body>
 </html>`;

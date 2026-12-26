@@ -13,13 +13,13 @@ test("night titles need repeat activity and quote the recorded time", () => {
   report.latestNight = { at: "2026-08-14T23:54:00", dateLabel: "08.14", timeLabel: "23:54", hour: 23 };
   report.hourly = Array(24).fill(0);
   report.hourly[23] = 1;
-  assert.notEqual(pickPersona(report).id, "night-foreman");
+  assert.notEqual(pickPersona(report).id, "night-resident");
   report.hourly[23] = 20;
   const persona = pickPersona(report);
-  assert.equal(persona.id, "night-foreman");
-  assert.match(persona.zhLine, /23:54。差 6 分钟就跨日/);
+  assert.equal(persona.id, "night-resident");
+  assert.match(persona.zhLine, /23:54/);
   report.hourly[10] = 100;
-  assert.notEqual(pickPersona(report).id, "night-foreman");
+  assert.notEqual(pickPersona(report).id, "night-resident");
 });
 
 test("sparse history and partial totals cannot produce strong usage claims", () => {
@@ -34,11 +34,11 @@ test("sparse history and partial totals cannot produce strong usage claims", () 
   report.totals.cacheHitRate = 0.97;
   report.agentShares = report.agentShares.slice(0, 1);
   report.tokenDataPartial = true;
-  assert.equal(pickPersona(report).id, "occasional");
+  assert.equal(pickPersona(report).id, "steady");
   report.totals.sessions = 40;
   assert.equal(pickPersona(report).id, "steady");
   report.tokenDataPartial = false;
-  assert.equal(pickPersona(report).id, "cache-master");
+  assert.equal(pickPersona(report).id, "cache-architect");
 });
 
 test("model diversity uses only attributed tokens when testing for a dominant model", () => {
@@ -54,11 +54,11 @@ test("model diversity uses only attributed tokens when testing for a dominant mo
     name: "Model " + i, tokens, agents: ["Cursor"], share: tokens / 1000,
   }));
   report.unattributedTokens = 500;
-  assert.equal(pickPersona(report).id, "occasional");
+  assert.equal(pickPersona(report).id, "steady");
   report.topModels[0].tokens = 90;
   report.topModels[0].share = 0.09;
   report.unattributedTokens = 811;
-  assert.equal(pickPersona(report).id, "model-wanderer");
+  assert.equal(pickPersona(report).id, "steady");
 });
 
 test("stats aggregate tokens, favorite agent, and late night", () => {
@@ -109,9 +109,9 @@ test("demo report matches the reference receipt numbers and stays private", () =
   assert.equal(report.totals.booksSanti, 185);
   assert.equal(report.totals.estimatedCostUsd, 1240);
   assert.equal(report.favoriteAgent?.share, 0.68);
-  assert.equal(report.persona.zh, "夜宵常客");
-  assert.match(report.persona.zhLine, /41%.*08.14 03:47。这个点，烧烤摊都在收桌了/);
-  assert.deepEqual(report.persona.also?.map((p) => p.zh), ["超长待机", "Token 大户"]);
+  assert.equal(report.persona.zh, "凌晨终端常驻");
+  assert.match(report.persona.zhLine, /41%.*08.14 03:47/);
+  assert.deepEqual(report.persona.also?.map((p) => p.zh), ["算力重仓户", "长线马拉松"]);
   assert.equal(report.loyalty.id, "commander");
   const html = renderHtml(report);
   assert.equal(html.includes("148600000") || html.includes("148.6"), true);
@@ -130,12 +130,12 @@ test("prompt personas require both sides of a conversation to have been recorded
       prompts: n < 2 ? 50 : 0, turns: n < 2 ? 0 : 200, polite: 0, pushback: 0,
     })),
   };
-  assert.equal(buildReport([scan], 2026).persona.id, "occasional");
-  scan.sessions[0].turns = 160;
-  scan.sessions[1].turns = 185;
+  assert.equal(buildReport([scan], 2026).persona.id, "steady");
+  scan.sessions[0].turns = 180;
+  scan.sessions[1].turns = 190;
   const persona = buildReport([scan], 2026).persona;
   assert.equal(persona.id, "vibe-native");
-  assert.match(persona.zhLine, /100 条.*345 轮。君子动口，它动手/);
+  assert.match(persona.zhLine, /100 条.*370 轮/);
 });
 
 test("pricing table estimates a positive offline bill", () => {

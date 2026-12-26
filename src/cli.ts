@@ -209,8 +209,8 @@ async function main() {
     host: token ? "0.0.0.0" : "127.0.0.1", token, lanAddresses: addresses,
     onLanRequest(result) {
       const messages = {
-        sent: "已向局域网设备发送小票。 / Receipt sent to a LAN device.",
-        opened: "手机已打开小票。 / Receipt opened on the other device.",
+        sent: "已向局域网设备发送年度档案。 / Dossier sent to a LAN device.",
+        opened: "手机已打开年度档案。 / Dossier opened on the other device.",
         denied: "链接不完整或已失效，请重新扫码。 / Invalid link. Scan again.",
       };
       console.log("  " + messages[result]);
