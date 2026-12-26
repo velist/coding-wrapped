@@ -1,0 +1,135 @@
+#!/usr/bin/env node
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { scanAll } from "./adapters/index.js";
+import { demoReport } from "./demo.js";
+import { renderHtml } from "./html.js";
+import { startServer } from "./server.js";
+import { buildReport } from "./stats.js";
+import type { WrappedReport } from "./types.js";
+
+interface Args {
+  year: number;
+  demo: boolean;
+  open: boolean;
+  port: number;
+  out: string | null;
+  help: boolean;
+  home: string;
+}
+
+function parseArgs(argv: string[]): Args {
+  const args: Args = {
+    year: 2026,
+    demo: false,
+    open: true,
+    port: 0,
+    out: null,
+    help: false,
+    home: process.env.CODING_WRAPPED_HOME || os.homedir(),
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const token = argv[i];
+    if (token === "--help" || token === "-h") args.help = true;
+    else if (token === "--demo") args.demo = true;
+    else if (token === "--no-open") args.open = false;
+    else if (token === "--year") args.year = Number(argv[++i] || 2026);
+    else if (token === "--port") args.port = Number(argv[++i] || 0);
+    else if (token === "--out") args.out = argv[++i] || null;
+    else if (token === "--home") args.home = argv[++i] || args.home;
+  }
+  if (!Number.isFinite(args.year)) args.year = 2026;
+  if (!Number.isFinite(args.port)) args.port = 0;
+  return args;
+}
+
+function helpText(): string {
+  return `coding-wrapped — 100% local 2026 Coding Agent year-end review
+
+Usage:
+  npx coding-wrapped [options]
+
+Options:
+  --demo           Load sample 2026 data (示例数据 / DEMO DATA)
+  --year <yyyy>    Year to scan (default: 2026)
+  --port <n>       Local port on 127.0.0.1 (default: ephemeral)
+  --no-open        Do not open the browser
+  --out <file>     Write a self-contained offline HTML file
+  --home <dir>     Override home directory (testing)
+  -h, --help       Show this help
+
+Privacy: logs stay on this machine. No network, no telemetry.
+`;
+}
+
+function formatTokens(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  return String(n);
+}
+
+function printSummary(report: WrappedReport) {
+  const agents = report.agentsDetected.map((a) => a.label).join(", ") || "none";
+  console.log("");
+  console.log(`  ${report.year} Coding Agent 年度盘点${report.demo ? "  ·  示例数据" : ""}`);
+  console.log(`  Agents     ${agents}`);
+  console.log(`  Tokens     ${formatTokens(report.totals.tokens)}`);
+  console.log(`  Sessions   ${report.totals.sessions}`);
+  console.log(`  Favorite   ${report.favoriteAgent?.name ?? "—"} · ${report.favoriteModel}`);
+  console.log(`  Persona    ${report.persona.zh}`);
+  if (report.coverageStart && report.coverageEnd) {
+    console.log(`  Coverage   ${report.coverageStart} → ${report.coverageEnd}`);
+  }
+  console.log("  Privacy    local only · no network · no telemetry");
+  console.log("");
+}
+
+function openBrowser(url: string) {
+  const platform = process.platform;
+  const command = platform === "darwin" ? "open" : platform === "win32" ? "cmd" : "xdg-open";
+  const args = platform === "win32" ? ["/c", "start", "", url] : [url];
+  try {
+    const child = spawn(command, args, { stdio: "ignore", detached: true });
+    child.unref();
+  } catch {
+    console.log(`  Open ${url}`);
+  }
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  if (args.help) {
+    process.stdout.write(helpText());
+    return;
+  }
+
+  const report = args.demo
+    ? demoReport(args.year)
+    : buildReport(scanAll({ home: args.home, year: args.year }), args.year, false);
+
+  printSummary(report);
+
+  if (args.out) {
+    const html = renderHtml(report);
+    fs.writeFileSync(path.resolve(args.out), html);
+    console.log(`  Wrote ${path.resolve(args.out)}`);
+    return;
+  }
+
+  const server = await startServer(report, args.port);
+  console.log(`  H5  ${server.url}`);
+  if (args.open) openBrowser(server.url);
+
+  const shutdown = () => {
+    server.close().finally(() => process.exit(0));
+  };
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
+}
+
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+});

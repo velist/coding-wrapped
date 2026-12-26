@@ -1,0 +1,44 @@
+{
+  "name": "coding-wrapped",
+  "version": "1.0.0",
+  "description": "100% local, zero-network 2026 Coding Agent year-end review. Scans local session logs and prints a swipeable H5 receipt plus a 9:16 share poster.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "coding-wrapped": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "web",
+    "vendor",
+    "README.md",
+    "README.en.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/copy-assets.mjs",
+    "test": "npm run build && tsc -p tsconfig.test.json && node --test --test-reporter=spec dist-test/tests/*.test.js",
+    "start": "node dist/cli.js",
+    "demo": "node dist/cli.js --demo --no-open"
+  },
+  "keywords": [
+    "coding-agent",
+    "year-in-review",
+    "claude-code",
+    "codex",
+    "cursor",
+    "offline",
+    "privacy"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/velist/coding-wrapped.git"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2"
+  }
+}

@@ -1,3 +1,69 @@
-# New repo
+# coding-wrapped
 
-This repo was created by a Cursor cloud agent.
+`npx coding-wrapped`：100% 本地、零网络、零遥测的 2026 Coding Agent 年度盘点。
+
+它只读你电脑上的会话日志，在本机拉起一张可滑动的 8 页 H5 小票，并生成可下载的 9:16 PNG 海报。二维码在浏览器里离线生成，指向 [github.com/velist/coding-wrapped](https://github.com/velist/coding-wrapped)。
+
+English: [README.en.md](./README.en.md)
+
+## 快速开始
+
+```bash
+npx coding-wrapped
+```
+
+没有本地日志、只想先看效果：
+
+```bash
+npx coding-wrapped --demo
+```
+
+常用参数：
+
+| 参数 | 作用 |
+| --- | --- |
+| `--demo` | 载入示例数据（页面标记「示例数据」） |
+| `--year 2026` | 指定统计年份，默认 2026 |
+| `--port 4173` | 本地端口，默认随机 |
+| `--no-open` | 不自动打开浏览器 |
+| `--out wrapped.html` | 导出一份可离线打开的单文件 HTML |
+
+服务只绑定 `127.0.0.1`。
+
+## 会扫描哪些 Agent
+
+1. Claude Code — `~/.claude/projects/**/*.jsonl`、subagents、`history.jsonl`。同一 `message.id` 的重复 `usage` 只计一次。
+2. Codex CLI — `~/.codex/sessions/**/rollout-*.jsonl` 与 `archived_sessions`（含 `.jsonl.zst`）。只累加 `last_token_usage`。
+3. Cursor IDE + CLI — 只读打开 `state.vscdb` 的 `cursorDiskKV`，以及 `~/.cursor/chats/`。不读取 `ItemTable`。没有 Token 时仍统计会话、提问和最晚对话。
+4. OpenCode — `opencode.db` 与旧版 `storage/` JSON。若 Claude Code 已计入，会跳过 OpenCode 里的 Claude 代理回合。
+5. Gemini CLI — `~/.gemini/tmp/`，以及 Antigravity `~/.gemini/antigravity-cli/brain/`。
+6. Kimi Code — `~/.kimi-code/sessions/` 与 `~/.kimi/`。
+7. Qwen Code — `~/.qwen/`。
+8. GitHub Copilot CLI — `~/.copilot/session-state/*/events.jsonl` 与 `~/.copilot/otel/**/*.jsonl`。
+9. Cline — VS Code `globalStorage/saoudrizwan.claude-dev/tasks/`。
+10. Roo Code — VS Code `globalStorage/rooveterinaryinc.roo-cline/tasks/`。
+
+缺目录、坏 JSONL、锁住的数据库都不会让 CLI 崩掉。
+
+## 隐私
+
+- 不联网，不上传，不埋点。
+- H5 和海报只出现汇总数字、Agent / 模型名、人设和覆盖日期。
+- 不输出代码片段、文件路径、项目名、提示词原文或密钥。
+- 「谢谢 / 报错」只保留次数。
+
+Claude Code 默认大约只保留 30 天会话。覆盖区间以本机还在的记录为准。
+
+## 开发
+
+需要 Node.js 20+。SQLite 使用 Node 内置 `node:sqlite`，没有原生编译步骤。
+
+```bash
+npm install
+npm test
+node dist/cli.js --demo --no-open
+```
+
+## License
+
+MIT。内置二维码库 `qrcode-generator` 同为 MIT，见 `vendor/LICENSE.qrcode-generator`。
