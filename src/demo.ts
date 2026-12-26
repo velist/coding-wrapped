@@ -1,9 +1,8 @@
 import type { WrappedReport } from "./types.js";
-import { PERSONAS } from "./persona.js";
+import { finishReport } from "./persona.js";
 
 export function demoReport(year = 2026): WrappedReport {
-  const persona = PERSONAS.find((p) => p.id === "night-foreman")!;
-  return {
+  return finishReport({
     year,
     demo: true,
     generatedAt: new Date().toISOString(),
@@ -56,8 +55,7 @@ export function demoReport(year = 2026): WrappedReport {
       { name: "GPT-5.4", tokens: 18_600_000, share: 0.13, agents: ["Codex CLI", "Cursor"] },
     ],
     unattributedTokens: 19_400_000,
-    loyalty: { id: "loyalist", zh: "原教旨主义者", en: "Ride-or-Die Loyalist" },
-    hourly: [18, 22, 31, 44, 28, 9, 4, 6, 11, 16, 21, 19, 14, 17, 20, 18, 16, 15, 19, 24, 29, 33, 27, 21],
+    hourly: [38, 39, 31, 44, 0, 0, 4, 6, 11, 16, 21, 19, 14, 17, 20, 18, 16, 15, 19, 24, 29, 33, 27, 21],
     longestStreakDays: 19,
     busiestDay: { date: `${year}-08-14`, tokens: 3_420_000, sessions: 11 },
     busiestWeek: { label: `${year}-W33`, tokens: 12_800_000 },
@@ -65,7 +63,6 @@ export function demoReport(year = 2026): WrappedReport {
     pushbackCount: 89,
     avgTurnsPerSession: 23.6,
     longestSession: { turns: 86, minutes: 214 },
-    persona,
     tokenDataPartial: false,
-  };
+  });
 }

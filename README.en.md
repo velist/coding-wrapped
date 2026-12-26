@@ -7,6 +7,8 @@ If this year-end receipt helped, star the repo ⭐
 
 It reads session logs on your machine, opens an 8-page swipeable receipt in the browser, and builds a downloadable 9:16 PNG poster. The poster QR opens the project repository. To open your own receipt on a phone, use the “View on phone” QR generated with `--lan`.
 
+Page 7 awards a title and up to two runners-up based on the recorded activity. “Open Late” needs at least four sessions and at least 20 events between 22:00 and 05:59 accounting for 25% or more of activity. One to three sessions earn “Soft Opening”. Session duration spans its first and last entries.
+
 中文说明: [README.md](./README.md)
 
 ## Quick start

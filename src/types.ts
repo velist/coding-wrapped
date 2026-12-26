@@ -119,6 +119,7 @@ export interface Persona {
   en: string;
   zhLine: string;
   enLine: string;
+  also?: Pick<Persona, "id" | "zh" | "en">[];
 }
 
 export interface WrappedReport {
