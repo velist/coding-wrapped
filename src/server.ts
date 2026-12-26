@@ -1,5 +1,5 @@
 import http from "node:http";
-import { renderHtml } from "./html.js";
+import { renderHtml, type HtmlOptions } from "./html.js";
 import type { WrappedReport } from "./types.js";
 
 export interface LocalServer {
@@ -8,10 +8,37 @@ export interface LocalServer {
   close(): Promise<void>;
 }
 
-export function startServer(report: WrappedReport, port = 0): Promise<LocalServer> {
-  const html = renderHtml(report);
+export interface ServerOptions extends HtmlOptions {
+  host?: string;
+  token?: string | null;
+}
+
+function requestToken(reqUrl: string): string | null {
+  try {
+    return new URL(reqUrl, "http://127.0.0.1").searchParams.get("token");
+  } catch {
+    return null;
+  }
+}
+
+export function startServer(
+  report: WrappedReport,
+  port = 0,
+  options: ServerOptions = {},
+): Promise<LocalServer> {
+  const host = options.host ?? "127.0.0.1";
+  const token = options.token ?? null;
+  const html = renderHtml(report, options);
   const server = http.createServer((req, res) => {
     const url = req.url || "/";
+    if (token && requestToken(url) !== token) {
+      res.writeHead(401, {
+        "content-type": "text/plain; charset=utf-8",
+        "cache-control": "no-store",
+      });
+      res.end("需要扫码打开 / Scan the QR code to open this receipt.");
+      return;
+    }
     if (url === "/" || url.startsWith("/?")) {
       res.writeHead(200, {
         "content-type": "text/html; charset=utf-8",
@@ -27,14 +54,15 @@ export function startServer(report: WrappedReport, port = 0): Promise<LocalServe
 
   return new Promise((resolve, reject) => {
     server.once("error", reject);
-    server.listen(port, "127.0.0.1", () => {
+    server.listen(port, host, () => {
       const address = server.address();
       if (!address || typeof address === "string") {
         reject(new Error("Failed to bind local server"));
         return;
       }
+      const shownHost = host === "0.0.0.0" ? "127.0.0.1" : host;
       resolve({
-        url: `http://127.0.0.1:${address.port}/`,
+        url: `http://${shownHost}:${address.port}/`,
         port: address.port,
         close: () =>
           new Promise((done, fail) => {

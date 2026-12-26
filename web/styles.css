@@ -113,10 +113,35 @@ h1, h2 { font-family: "Noto Serif CJK SC", "Songti SC", serif; font-weight: 900;
   margin-top: 16px; text-align: center; font-size: 12px; color: #1D6B4E; font-weight: 600;
 }
 .cta {
-  margin-top: auto; align-self: center;
+  margin-top: 12px; align-self: center;
   border: 1.5px solid #1A1917; background: #1A1917; color: #FAF7F0;
   padding: 10px 18px; font-size: 13px; letter-spacing: .08em; cursor: pointer;
 }
+.cover-hero {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+}
+.cover-hero .mast { margin-top: 0; }
+.meta-strip { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(26,25,23,.28); }
+.meta-row {
+  display: flex; justify-content: space-between; gap: 8px;
+  font-family: "JetBrains Mono", Menlo, monospace; font-size: 9px; letter-spacing: .08em; color: #8A857B;
+}
+.hosted-bar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin: 10px 0 2px; padding: 8px 0 2px; border-bottom: 1px dashed rgba(26,25,23,.22);
+  font-size: 11px;
+}
+.hosted-bar code { font-family: "JetBrains Mono", Menlo, monospace; font-size: 11px; }
+.hosted-hint { color: #66625A; font-size: 10px; margin-bottom: 2px; }
+.hosted-bar button, .star-link {
+  border: 1px solid #1A1917; background: transparent; color: #1A1917;
+  padding: 5px 8px; font-size: 11px; text-decoration: none; cursor: pointer;
+}
+.star-link { display: inline-flex; align-items: center; justify-content: center; flex: 1; }
 
 .items { padding: 2px 0; }
 .hd { display: flex; justify-content: space-between; font-family: "JetBrains Mono", Menlo, monospace; font-size: 9px; letter-spacing: .18em; color: #8A857B; padding: 8px 0 4px; }
@@ -180,6 +205,7 @@ h1, h2 { font-family: "Noto Serif CJK SC", "Songti SC", serif; font-weight: 900;
   margin-top: 10px; width: 100%; aspect-ratio: 9/16; max-height: 430px;
   object-fit: contain; background: #F5F0E6; border: 1px solid rgba(26,25,23,.12);
 }
+body.hosted .poster-preview { max-height: 320px; }
 .actions { display: flex; gap: 8px; margin-top: 10px; }
 .actions button {
   flex: 1; border: 1.5px solid #1A1917; background: transparent; color: #1A1917;

@@ -1,8 +1,11 @@
 # coding-wrapped
 
+如果这张年度小票帮到你，欢迎去 GitHub 点个 Star ⭐  
+[github.com/velist/coding-wrapped](https://github.com/velist/coding-wrapped)
+
 `npx coding-wrapped`：100% 本地、零网络、零遥测的 2026 Coding Agent 年度盘点。
 
-它只读你电脑上的会话日志，在本机拉起一张可滑动的 8 页 H5 小票，并生成可下载的 9:16 PNG 海报。二维码在浏览器里离线生成，指向 [github.com/velist/coding-wrapped](https://github.com/velist/coding-wrapped)。
+它只读你电脑上的会话日志，在本机拉起一张可滑动的 8 页 H5 小票，并生成可下载的 9:16 PNG 海报。二维码在浏览器里离线生成，指向开源仓库。
 
 English: [README.en.md](./README.en.md)
 
@@ -10,25 +13,24 @@ English: [README.en.md](./README.en.md)
 
 ```bash
 npx coding-wrapped
-```
-
-没有本地日志、只想先看效果：
-
-```bash
+npx coding-wrapped --lan
 npx coding-wrapped --demo
 ```
+
+- 默认只绑定 `127.0.0.1`。
+- `--lan` 会绑定局域网，并在终端打印带一次性 token 的二维码，方便同一 Wi-Fi 下用手机打开。没有 token 的请求会被拒绝。
+- `--demo` 载入示例数据，页面标记「示例数据」。
 
 常用参数：
 
 | 参数 | 作用 |
 | --- | --- |
 | `--demo` | 载入示例数据（页面标记「示例数据」） |
+| `--lan` | 局域网查看，终端打印扫码二维码 |
 | `--year 2026` | 指定统计年份，默认 2026 |
-| `--port 4173` | 本地端口，默认随机 |
+| `--port 4173` | 端口，默认随机 |
 | `--no-open` | 不自动打开浏览器 |
 | `--out wrapped.html` | 导出一份可离线打开的单文件 HTML |
-
-服务只绑定 `127.0.0.1`。
 
 ## 会扫描哪些 Agent
 
@@ -51,6 +53,7 @@ npx coding-wrapped --demo
 - H5 和海报只出现汇总数字、Agent / 模型名、人设和覆盖日期。
 - 不输出代码片段、文件路径、项目名、提示词原文或密钥。
 - 「谢谢 / 报错」只保留次数。
+- `--lan` 只在你主动打开时监听局域网，并且必须带本次生成的 token。
 
 Claude Code 默认大约只保留 30 天会话。覆盖区间以本机还在的记录为准。
 
@@ -62,8 +65,13 @@ Claude Code 默认大约只保留 30 天会话。覆盖区间以本机还在的�
 npm install
 npm test
 node dist/cli.js --demo --no-open
+npm start
 ```
+
+`npm start` 会在 `PORT` 或 `3000` 上提供示例 H5，方便在线预览。它只展示示例数据，不读取服务器上的真实日志。
 
 ## License
 
 MIT。内置二维码库 `qrcode-generator` 同为 MIT，见 `vendor/LICENSE.qrcode-generator`。
+
+如果这张小票有用，欢迎 Star： [github.com/velist/coding-wrapped](https://github.com/velist/coding-wrapped) ⭐

@@ -64,6 +64,13 @@
       coverage: "覆盖",
       partial: "部分 Agent 本地没有 Token 计数，会话和作息仍已计入。",
       nightLine: "世界睡了，你还在改 Bug",
+      starPoster: "扫码生成你的年度小票 · 顺手点个 Star ⭐",
+      starBtn: "喜欢的话去 GitHub 点个 Star ⭐",
+      copyCmd: "复制命令",
+      copied: "已复制",
+      hostedHint: "这是示例小票。在自己电脑上运行：",
+      agentsN: (n) => "检出 " + n + " 个 Agent",
+      serial: "NO.",
     },
     en: {
       brand: "LOCAL · OFFLINE · " + REPORT.year,
@@ -121,8 +128,22 @@
       coverage: "Coverage",
       partial: "Some agents keep no local token counts. Sessions and rhythm still count.",
       nightLine: "The world slept. You kept shipping.",
+      starPoster: "Scan to run yours · Star on GitHub ⭐",
+      starBtn: "Enjoyed this? Star on GitHub ⭐",
+      copyCmd: "Copy command",
+      copied: "Copied",
+      hostedHint: "Sample receipt. Run this on your own machine:",
+      agentsN: (n) => n + " agents detected",
+      serial: "NO.",
     },
   };
+
+  if (window.__HOSTED__) {
+    copy.zh.privacy = "示例预览 · 真实年度小票请在本机生成";
+    copy.en.privacy = "Sample preview · generate the real receipt on your machine";
+    copy.zh.brand = "DEMO · SAMPLE · " + REPORT.year;
+    copy.en.brand = "DEMO · SAMPLE · " + REPORT.year;
+  }
 
   const t = () => copy[state.lang];
   const zh = () => state.lang === "zh";
@@ -170,16 +191,33 @@
     return '<div class="receipt" data-receipt>' + paperSvg() + '<div class="receipt-inner ink">' + inner + "</div></div>";
   }
 
+  function hostedBar() {
+    if (!window.__HOSTED__) return "";
+    const c = t();
+    return '<div class="hosted-bar"><div><div class="hosted-hint">' + c.hostedHint + '</div><code>npx coding-wrapped</code></div><button type="button" data-copy>' + c.copyCmd + '</button><a class="star-link" href="' + QR_URL + '" target="_blank" rel="noopener">' + c.starBtn + "</a></div>";
+  }
+
+  function serialCode() {
+    const night = (REPORT.latestNight.dateLabel || "0000").replace(".", "");
+    const time = (REPORT.latestNight.timeLabel || "0000").replace(":", "");
+    return REPORT.year + " · " + night + " · " + time + " · " + fmtTokens(REPORT.totals.tokens);
+  }
+
   function pageCover() {
     const c = t();
     const stamps = (REPORT.agentsDetected || []).map((a) => '<span class="agent-stamp">' + a.label + "</span>").join("");
     const empty = !REPORT.demo && REPORT.totals.sessions === 0;
+    const count = (REPORT.agentsDetected || []).length;
     return receipt(
       chrome() +
+      hostedBar() +
+      '<div class="cover-hero">' +
       '<div class="mast"><div class="kicker">' + c.kicker + "</div><h1>" + c.title + '</h1><div class="sub"><i></i><span class="lat">' + c.sub + "</span><i></i></div></div>" +
       '<hr class="rule dbl">' +
       (empty ? '<div class="empty">' + c.empty + "</div>" : '<div class="stamps">' + stamps + "</div>") +
       '<div class="privacy">● ' + c.privacy + "</div>" +
+      "</div>" +
+      '<div class="meta-strip"><div class="meta-row"><span>' + c.serial + " " + serialCode() + "</span><span>" + c.agentsN(count) + '</span></div><div class="barcode">' + barcodeHtml() + "</div></div>" +
       '<button class="cta" type="button" data-start>' + c.start + "</button>"
     );
   }
@@ -307,9 +345,11 @@
     const c = t();
     return receipt(
       chrome() +
+      hostedBar() +
       '<div class="mast"><div class="kicker">' + c.posterKicker + "</div><h1>" + c.posterTitle + "</h1></div>" +
       '<img class="poster-preview" id="posterPreview" alt="poster preview">' +
-      '<div class="actions"><button class="primary" type="button" id="downloadPoster">' + c.download + '</button><button type="button" id="redrawPoster">' + c.regen + "</button></div>" +
+      '<div class="actions"><button class="primary" type="button" id="downloadPoster">' + c.download + '</button><a class="star-link" href="' + QR_URL + '" target="_blank" rel="noopener">' + c.starBtn + "</a></div>" +
+      '<div class="actions"><button type="button" id="redrawPoster">' + c.regen + "</button></div>" +
       '<div class="foot"><div class="qr">' + qrSvg(QR_URL) + '</div><div><div class="scan">' + c.scan + '</div><div class="priv"><b>●</b> ' + c.privacy + '</div><div class="barcode">' + barcodeHtml() + '</div><div class="code">NO. ' + REPORT.year + " · " + (REPORT.latestNight.dateLabel || "").replace(".", "") + " · " + (REPORT.latestNight.timeLabel || "").replace(":", "") + " · " + fmtTokens(REPORT.totals.tokens) + "</div></div></div>"
     );
   }
@@ -331,6 +371,7 @@
 
   function render() {
     document.body.classList.toggle("en", state.lang === "en");
+    document.body.classList.toggle("hosted", !!window.__HOSTED__);
     document.documentElement.lang = state.lang === "en" ? "en" : "zh-CN";
     const track = document.getElementById("track");
     track.innerHTML = pages.map((fn) => '<section class="page">' + fn() + "</section>").join("");
@@ -346,6 +387,12 @@
   function bind() {
     document.querySelectorAll("[data-lang]").forEach((btn) => btn.addEventListener("click", toggleLang));
     document.querySelectorAll("[data-start]").forEach((btn) => btn.addEventListener("click", () => go(1)));
+    document.querySelectorAll("[data-copy]").forEach((btn) => btn.addEventListener("click", () => {
+      const text = "npx coding-wrapped";
+      const done = () => { btn.textContent = t().copied; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(done);
+      else done();
+    }));
     const dl = document.getElementById("downloadPoster");
     const rd = document.getElementById("redrawPoster");
     if (dl) dl.addEventListener("click", downloadPoster);
@@ -410,11 +457,19 @@
     ctx.fillStyle = "#66625A";
     ctx.fillText(c.brand, 118, 118);
     if (REPORT.demo) {
-      ctx.strokeStyle = "rgba(26,25,23,.28)";
-      ctx.strokeRect(760, 88, 140, 36);
-      ctx.fillStyle = "#66625A";
       ctx.font = "22px sans-serif";
-      ctx.fillText(c.demo, 778, 114);
+      const label = c.demo;
+      const padX = 16;
+      const boxW = Math.ceil(ctx.measureText(label).width) + padX * 2;
+      const boxH = 40;
+      const boxX = 984 - boxW;
+      const boxY = 86;
+      ctx.strokeStyle = "rgba(26,25,23,.28)";
+      ctx.strokeRect(boxX, boxY, boxW, boxH);
+      ctx.fillStyle = "#66625A";
+      ctx.textAlign = "center";
+      ctx.fillText(label, boxX + boxW / 2, boxY + 27);
+      ctx.textAlign = "left";
     }
     ctx.fillStyle = "#66625A";
     ctx.font = "22px 'JetBrains Mono', Menlo, monospace";
@@ -505,15 +560,15 @@
     drawQr(ctx, 96, 1460, 150);
     ctx.textAlign = "left";
     ctx.fillStyle = "#1A1917";
-    ctx.font = "700 30px sans-serif";
-    ctx.fillText(c.scan, 270, 1510);
+    ctx.font = "700 26px sans-serif";
+    const starBottom = wrapText(ctx, c.starPoster, 270, 1500, 700, 32, "left");
     ctx.fillStyle = "#1D6B4E";
     ctx.font = "22px sans-serif";
-    ctx.fillText("●  " + c.privacy, 270, 1550);
+    ctx.fillText("●  " + c.privacy, 270, starBottom + 36);
     ctx.fillStyle = "#8A857B";
     ctx.font = "20px 'JetBrains Mono', Menlo, monospace";
-    ctx.fillText((REPORT.coverageStart || "") + "  →  " + (REPORT.coverageEnd || ""), 270, 1590);
-    ctx.fillText("NO. " + REPORT.year + " · " + fmtTokens(REPORT.totals.tokens), 270, 1630);
+    ctx.fillText((REPORT.coverageStart || "") + "  →  " + (REPORT.coverageEnd || ""), 270, starBottom + 68);
+    ctx.fillText("NO. " + REPORT.year + " · " + fmtTokens(REPORT.totals.tokens), 270, starBottom + 100);
     ctx.fillStyle = "#66625A";
     ctx.font = "20px sans-serif";
     ctx.fillText(zh() ? REPORT.coverageNoteZh : REPORT.coverageNoteEn, 96, 1700);
@@ -543,20 +598,22 @@
   }
 
   function wrapText(ctx, text, x, y, maxWidth, lineHeight, align) {
-    const chars = text.split("");
+    const latin = /[A-Za-z]/.test(text) && /\s/.test(text) && !/[\u3400-\u9fff]/.test(text);
+    const parts = latin ? text.split(/(\s+)/) : text.split("");
     let line = "";
     let yy = y;
     ctx.textAlign = align || "center";
-    for (const ch of chars) {
-      const test = line + ch;
-      if (ctx.measureText(test).width > maxWidth && line) {
-        ctx.fillText(line, x, yy);
-        line = ch;
+    for (const part of parts) {
+      const test = line + part;
+      if (ctx.measureText(test).width > maxWidth && line.trim()) {
+        ctx.fillText(line.trimEnd(), x, yy);
+        line = part.trimStart();
         yy += lineHeight;
       } else line = test;
     }
     if (line) ctx.fillText(line, x, yy);
     ctx.textAlign = "left";
+    return yy;
   }
 
   function downloadPoster() {

@@ -6,9 +6,12 @@ import path from "node:path";
 import { scanAll } from "./adapters/index.js";
 import { demoReport } from "./demo.js";
 import { renderHtml } from "./html.js";
+import { lanIPv4, makeAccessToken, renderTerminalQr } from "./lan.js";
 import { startServer } from "./server.js";
 import { buildReport } from "./stats.js";
 import type { WrappedReport } from "./types.js";
+
+const STAR_URL = "https://github.com/velist/coding-wrapped";
 
 interface Args {
   year: number;
@@ -18,6 +21,7 @@ interface Args {
   out: string | null;
   help: boolean;
   home: string;
+  lan: boolean;
 }
 
 function parseArgs(argv: string[]): Args {
@@ -29,12 +33,14 @@ function parseArgs(argv: string[]): Args {
     out: null,
     help: false,
     home: process.env.CODING_WRAPPED_HOME || os.homedir(),
+    lan: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const token = argv[i];
     if (token === "--help" || token === "-h") args.help = true;
     else if (token === "--demo") args.demo = true;
     else if (token === "--no-open") args.open = false;
+    else if (token === "--lan") args.lan = true;
     else if (token === "--year") args.year = Number(argv[++i] || 2026);
     else if (token === "--port") args.port = Number(argv[++i] || 0);
     else if (token === "--out") args.out = argv[++i] || null;
@@ -50,17 +56,21 @@ function helpText(): string {
 
 Usage:
   npx coding-wrapped [options]
+  npx coding-wrapped --lan
+  npx coding-wrapped --demo
 
 Options:
   --demo           Load sample 2026 data (示例数据 / DEMO DATA)
+  --lan            Bind on the LAN and print a phone QR code with a one-time token
   --year <yyyy>    Year to scan (default: 2026)
-  --port <n>       Local port on 127.0.0.1 (default: ephemeral)
+  --port <n>       Port (default: ephemeral). Localhost unless --lan
   --no-open        Do not open the browser
   --out <file>     Write a self-contained offline HTML file
   --home <dir>     Override home directory (testing)
   -h, --help       Show this help
 
 Privacy: logs stay on this machine. No network, no telemetry.
+Star: ${STAR_URL}
 `;
 }
 
@@ -84,6 +94,10 @@ function printSummary(report: WrappedReport) {
   }
   console.log("  Privacy    local only · no network · no telemetry");
   console.log("");
+}
+
+function printStar() {
+  console.log(`  喜欢的话去 GitHub 点个 Star ⭐  ${STAR_URL}`);
 }
 
 function openBrowser(url: string) {
@@ -115,11 +129,42 @@ async function main() {
     const html = renderHtml(report);
     fs.writeFileSync(path.resolve(args.out), html);
     console.log(`  Wrote ${path.resolve(args.out)}`);
+    printStar();
+    return;
+  }
+
+  if (args.lan) {
+    const token = makeAccessToken();
+    const ip = lanIPv4();
+    const server = await startServer(report, args.port, { host: "0.0.0.0", token });
+    const phoneUrl = ip
+      ? `http://${ip}:${server.port}/?token=${token}`
+      : `http://127.0.0.1:${server.port}/?token=${token}`;
+    console.log(`  H5  ${server.url}?token=${token}`);
+    if (ip) {
+      console.log(`  LAN ${phoneUrl}`);
+      console.log("");
+      console.log(renderTerminalQr(phoneUrl));
+      console.log("");
+      console.log("  用手机扫上面的码。同一 Wi-Fi 下没有 token 打不开。");
+    } else {
+      console.log("  没找到局域网 IPv4，先用本机地址打开。");
+    }
+    printStar();
+    if (args.open) openBrowser(`${server.url}?token=${token}`);
+    const shutdown = () => {
+      server.close().finally(() => process.exit(0));
+    };
+    process.on("SIGINT", shutdown);
+    process.on("SIGTERM", shutdown);
     return;
   }
 
   const server = await startServer(report, args.port);
   console.log(`  H5  ${server.url}`);
+  console.log("  手机同 Wi-Fi 扫码查看：加上 --lan 参数");
+  console.log("  Tip: pass --lan to show a QR code for your phone on the same Wi-Fi");
+  printStar();
   if (args.open) openBrowser(server.url);
 
   const shutdown = () => {
