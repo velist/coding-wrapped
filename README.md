@@ -1,40 +1,123 @@
-# coding-wrapped
+<p align="center">
+  <img src="./docs/readme/zh/hero.webp" width="100%" alt="和 AI 搭子的年度对账单。2026 年度小票示例，称号为深夜营业中。">
+</p>
 
-如果这张年度小票帮到你，欢迎去 GitHub 点个 Star ⭐  
-[github.com/velist/coding-wrapped](https://github.com/velist/coding-wrapped)
+<h1 align="center">Coding Wrapped</h1>
 
-`coding-wrapped-2026` 在本地生成 2026 Coding Agent 年度盘点，支持 20 个数据源。
+<p align="center">
+  你和 AI 搭子的一年，打成 8 页小票。<br>
+  附一张 9:16 海报，发群里对个账。
+</p>
 
-你和 AI 搭子的一年，打出来对个账。它读取电脑上的会话日志，生成一张可滑动的 8 页小票和一张可下载的 9:16 PNG 海报。海报二维码指向开源仓库，查看自己的小票请扫 `--lan` 生成的局域网二维码。
+<p align="center">
+  <a href="#打印出来长这样">看示例</a> ·
+  <a href="#打印我的小票">开始打印</a> ·
+  <a href="#支持的-agent">数据源</a> ·
+  <a href="./README.en.md">English</a>
+</p>
 
-第 7 页用实际记录评出年度称号，最多附两个副称号。比如「深夜营业中」需要至少 4 场会话，且 22:00 至次日 06:00 前的活动至少 20 条、占比至少 25%。只有 1–3 场会话时会拿到「新店试营业」。时长按会话首末记录的跨度计算。
+## 先试一张
 
-English: [README.en.md](./README.en.md)
+在 GitHub 点 **Code → Download ZIP**，解压后在项目目录打开终端（建议用 Node.js 22.15+ 或 24+）。
 
-## 快速开始
+```bash
+npm ci
+node dist/cli.js --demo
+```
 
-建议使用 Node.js 22.15+ 或 24+。如果已拿到 1.1.0 安装包，在安装包所在目录运行以下命令。第一条核对数据来源，第二条打开小票并生成手机二维码。
+`--demo` 只用内置样例。浏览器打开后，点「开始打印」，用方向键或上下滑动翻页。回到终端按 `Ctrl+C` 退出。
+
+## 打印出来长这样
+
+<p align="center">
+  <img src="./docs/readme/zh/trio.webp" width="100%" alt="第 2 页合计 1.49 亿 Token，第 7 页盖章颁发深夜营业中，第 8 页保存海报">
+</p>
+
+> **深夜营业中** · 夜间记录占 41%，最晚一笔 08.14 03:47。小票先困了。<br>
+> 还解锁了「会话续航王」和「词元大户」。
+
+这张示例小票记了 **412 场会话**。第 4 页能查哪些 Agent 调用了各个模型，第 8 页能保存 1080 × 1920 的 PNG 海报。
+
+<p align="center">
+  <img src="./docs/readme/zh/demo.gif" width="302" alt="从开始打印、查看模型和作息，到揭晓称号、保存海报的完整翻页演示">
+  <img src="./docs/readme/zh/poster.png" width="368" alt="导出的中文海报示例。Claude Code 占 68%，最长连更 19 天，客气词 127 次，较真词 89 次。">
+</p>
+
+<details>
+<summary><b>展开 8 页静态图和文字小票</b></summary>
+
+![封面、年度合计、消耗明细、Agent 与模型、作息鉴定、协作彩蛋、年度称号、分享海报](./docs/readme/zh/pages.webp)
+
+```text
+2026 年度小票 · 示例数据
+──────────────────────────────
+年度称号      深夜营业中
+全年用量      1.49 亿 Token
+会话总数      412 场
+主力搭子      Claude Code · 68%
+常用模型      Claude Opus 4.5
+最晚一笔      08.14 03:47
+最长连更      19 天
+客气 / 较真   127 / 89 次
+──────────────────────────────
+谢谢惠顾，明年再对账
+```
+
+</details>
+
+## 今年你会拿到什么称号？
+
+第 7 页按记录评出 **1 个主称号**，最多再给 **2 个副称号**。下面三条短评来自不同的模拟记录。
+
+| 年度称号 | 小票上的短评 |
+| --- | --- |
+| 君子动口派 | 你发 200 条，Agent 跑了 660 轮。君子动口，它动手。 |
+| 终于当上甲方 | 较真词 265 次，客气词 127 次。今年终于轮到你当甲方。 |
+| 会话续航王 | 最长一场 98 轮，首尾跨了 2 小时 34 分。电影都散场了。 |
+
+另外 7 个称号是「深夜营业中」「词元大户」「缓存回头客」「Agent 全家桶」「模型雨露均沾」「铁打的搭子」和「连更选手」。
+
+<details>
+<summary>凌晨写过一次代码，就能拿到「深夜营业中」吗？</summary>
+
+至少要有 4 场会话，22:00 至次日 06:00 前的活动至少 20 条，且占全部活动的比例达到 25%，才会进入候选。多个称号同时入选时，按得分排序。会话时长取首末记录的时间跨度。
+
+只有 1–3 场会话时，小票会盖上「新店试营业」。其余没有命中特定称号的记录按会话数显示「点到为止」或「稳定输出」。[查看评选规则](./src/persona.ts)
+
+</details>
+
+## 打印我的小票
+
+在执行过 `npm ci` 的项目目录里，先核对各来源的覆盖日期、会话和模型，再打开自己的年度小票。
+
+```bash
+node dist/cli.js --diagnose
+node dist/cli.js --lan
+```
+
+只在电脑上看，运行 `node dist/cli.js` 即可。
+
+<details>
+<summary>已经拿到 1.1.0 安装包</summary>
+
+在 `.tgz` 所在目录运行下面两行。也可以把 `--lan` 换成 `--demo` 先看示例。
 
 ```bash
 npx --yes ./coding-wrapped-2026-1.1.0.tgz --diagnose
 npx --yes ./coding-wrapped-2026-1.1.0.tgz --lan
 ```
 
-也可以在本版源码目录运行。
+</details>
 
-```bash
-npm ci
-node dist/cli.js --diagnose
-node dist/cli.js --lan
-```
+### 用手机看
 
-以下示例用 `node dist/cli.js`。使用安装包时，把它替换为 `npx --yes ./coding-wrapped-2026-1.1.0.tgz`。发布到 npm 后也可用 `npx coding-wrapped-2026`。
+> [!NOTE]
+> **看自己的小票**，扫 `--lan` 在终端或电脑小票首页「用手机看我的小票」里生成的二维码。持有链接的人可以在同一局域网内查看本次小票。<br>
+> **发给朋友**，用第 8 页导出的海报。海报上的二维码会打开 GitHub 仓库。
 
-### 手机查看
-
-1. 默认只在电脑本机打开。加上 `--lan` 并保持终端运行，手机和电脑连接同一 Wi-Fi，用系统相机扫描终端二维码，或在电脑小票首页点「用手机看我的小票」。
-2. 多网卡时，电脑页面可切换 Wi-Fi 地址，也可直接运行 `node dist/cli.js --lan-ip 192.168.1.8`，把示例 IP 换成电脑的局域网 IPv4。手动打开时复制完整的 `http://…/?token=…` 地址。每次重启都会换令牌，需要重新扫码。
-3. 超时请检查手机浏览器的本地网络权限、电脑防火墙对 Node.js 的入站许可、VPN 和访客 Wi-Fi 设备隔离。也可以用 `node dist/cli.js --out wrapped.html` 导出单文件，传到手机用浏览器打开。
+1. 手机和电脑连同一 Wi-Fi，保持终端运行，用手机相机扫码。每次重启服务后都要重新扫码。
+2. 电脑有多张网卡时，在小票里切换到 Wi-Fi 地址，或运行 `node dist/cli.js --lan-ip 192.168.1.8`，把示例 IP 换成电脑的局域网 IPv4。手动打开链接时请复制完整地址，包含 `?token=…`。
+3. 连接超时可检查手机浏览器的本地网络权限、电脑防火墙对 Node.js 的入站许可、VPN 和访客 Wi-Fi 隔离。也可以用 `node dist/cli.js --out wrapped.html` 导出单文件，传到手机用浏览器打开。
 
 ### 常用参数
 
@@ -49,7 +132,12 @@ node dist/cli.js --lan
 | `--no-open` | 不自动打开浏览器 |
 | `--out wrapped.html` | 导出一份可离线打开的单文件 HTML |
 
-## 会扫描哪些 Agent
+## 支持的 Agent
+
+支持 Claude Code、Codex、Cursor、OpenCode、Kimi Code、DeepSeek Harness 等 20 个来源。小票只列出当年有活动记录的 Agent。
+
+<details>
+<summary><b>展开全部 20 个数据源和日志位置</b></summary>
 
 1. Claude Code — `~/.claude/projects/**/*.jsonl`、subagents、`history.jsonl`。同一 `message.id` 的重复 `usage` 只计一次。
 2. Codex CLI — `~/.codex/sessions/**/rollout-*.jsonl` 与 `archived_sessions`（含 `.jsonl.zst`）。按响应记录和 `last_token_usage` 去重。
@@ -72,39 +160,43 @@ node dist/cli.js --lan
 19. CodeBuddy — `~/.codebuddy/projects/`。
 20. WorkBuddy — `~/.workbuddy/projects/` 与 `~/.workbuddy-ai/projects/`。
 
-### 如何核对模型和漏记
+</details>
 
-运行 `node dist/cli.js --diagnose --year 2026` 查看每个来源。比如用 OpenCode 调用 DeepSeek 或 Kimi，会话属于 OpenCode，用量按各次调用的模型分别入榜。第 4 页可以滚动查看全部 Agent 和模型，点「模型用量」直接跳转。每个模型下方会列出记录了该用量的 Agent。
+### DeepSeek 和 Kimi 记在哪？
 
-只有当年有活动的 Agent 才出现在小票上。模型榜只收录带明确模型名和正数 Token 的用量，分母为全部已记录 Token。缺少模型名的用量保留在总数和「未标明模型」里。只有提问历史的会话贡献会话数和作息。代理仅记录别名时，展示日志中的别名。已清理的本机日志和仅保存在云端的对话无法由本地扫描恢复。
+第 4 页点「模型用量」，每个模型下方会列出记录用量的 Agent。举个例子，在同一场 OpenCode 会话里先用 DeepSeek，再切到 Kimi。对这组模拟日志运行 `node dist/cli.js --diagnose --year 2026`，会看到这几行。
 
-缺目录、坏 JSONL、锁住的数据库都不会让 CLI 崩掉。
+```text
+OpenCode · 2026-03-02 → 2026-03-02 · 1 次会话 · 10000 Tokens
+  DeepSeek V3  6000
+  Kimi K2.5  3000
+  未标明模型 / unattributed  1000
+```
+
+这一场归 OpenCode，两个模型各记自己的用量。剩下 1,000 Token 计入合计和占比分母，单列为「未标明模型」。模型入榜需要明确的模型名和正数用量。代理只记录别名时，小票显示该别名。
+
+如果上半年的记录缺失，先核对 `--diagnose` 输出的起止日期。只有提问历史的会话仍会计入会话数和作息。旧版 Kimi 只留下用量时，可以在 Kimi Code 的合计里找到。覆盖范围取决于本机留存的日志，已清理或只保存在云端的对话无法从本地恢复。
 
 ## 隐私
 
-- 本地扫描与生成无需访问外部服务，零上传、零遥测。
-- H5 和海报只出现汇总数字、Agent / 模型名、人设和覆盖日期。
-- 不输出代码片段、文件路径、项目名、提示词原文或密钥。
-- 客气词和较真词只保留合计次数。
-- 只有主动开启局域网查看时才会监听局域网。手机打开小票需要本次运行的令牌，退出 CLI 后随即失效。
-
-Claude Code 默认大约只保留 30 天会话。覆盖区间以本机还在的记录为准。
+- 扫描、统计、生成小票和二维码都在本机完成，零上传、零遥测。
+- 小票和海报展示汇总数字、日期、Agent、模型和称号。代码、文件路径、项目名、提示词原文和密钥留在本机。客气词和较真词只保留次数。
+- 默认只监听本机。`--lan` 或 `--lan-ip` 开启局域网查看，退出终端服务后链接随即失效。
 
 ## 开发
 
-CLI 支持 Node.js 20+。建议用 Node.js 22.15+ 或 24+ 运行完整扫描和测试。缺少内置 SQLite 或 Zstandard 支持时，CLI 会尝试本机的 `sqlite3` 和 `zstd` 命令。部分来源读取失败时，终端会标出受影响的 Agent。
+CLI 支持 Node.js 20+。完整扫描和测试建议使用 Node.js 22.15+ 或 24+。缺少内置 SQLite 或 Zstandard 支持时，CLI 会尝试本机的 `sqlite3` 和 `zstd` 命令。读取部分数据库或压缩记录失败时，终端会标出受影响的 Agent。
 
 ```bash
-npm install
+npm ci
 npm test
-node dist/cli.js --demo --no-open
 npm start
 ```
 
-`npm start` 会在 `PORT` 或 `3000` 上提供示例 H5，方便在线预览。它只展示示例数据，不读取服务器上的真实日志。
+`npm start` 在 `PORT` 指定的端口（默认 `3000`）提供示例预览，只使用内置数据。运行 `npm pack` 可生成本地安装包。
 
 ## License
 
-MIT。内置二维码库 `qrcode-generator` 同为 MIT，见 `vendor/LICENSE.qrcode-generator`。
+[MIT](./LICENSE) · 内置二维码库 [qrcode-generator](./vendor/LICENSE.qrcode-generator) 同样采用 MIT 许可。
 
-如果这张小票有用，欢迎 Star： [github.com/velist/coding-wrapped](https://github.com/velist/coding-wrapped) ⭐
+谢谢惠顾，明年再对账。喜欢这张小票，欢迎给 [Coding Wrapped 点个 Star](https://github.com/velist/coding-wrapped)。
