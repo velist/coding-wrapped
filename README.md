@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./docs/readme/zh/hero.webp" width="100%" alt="和 AI 搭子的年度对账单。2026 年度小票示例，称号为深夜营业中。">
+  <a href="#打印出来长这样"><img src="./docs/readme/zh/hero.webp" width="100%" alt="和 AI 搭子的年度对账单。点开查看 2026 年度小票演示。"></a>
 </p>
 
 <h1 align="center">Coding Wrapped</h1>
@@ -10,11 +10,22 @@
 </p>
 
 <p align="center">
-  <a href="#打印出来长这样">看示例</a> ·
+  <a href="#打印出来长这样">17 秒演示</a> ·
   <a href="#打印我的小票">开始打印</a> ·
   <a href="#支持的-agent">数据源</a> ·
   <a href="./README.en.md">English</a>
 </p>
+
+## 打印出来长这样
+
+<p align="center">
+  <a href="#先试一张"><img src="./docs/readme/zh/demo.gif" width="302" alt="8 页小票翻页演示，点击查看运行命令"></a>
+  <img src="./docs/readme/zh/poster.png" width="368" alt="导出的中文海报示例。Claude Code 占 68%，最长连更 19 天，客气词 127 次，较真词 89 次。">
+</p>
+
+> **深夜营业中** · 夜间记录占 41%，最晚一笔 08.14 03:47。小票先困了。
+>
+> 还解锁了「会话续航王」和「词元大户」。
 
 ## 先试一张
 
@@ -27,20 +38,10 @@ node dist/cli.js --demo
 
 `--demo` 只用内置样例。浏览器打开后，点「开始打印」，用方向键或上下滑动翻页。回到终端按 `Ctrl+C` 退出。
 
-## 打印出来长这样
-
-<p align="center">
-  <img src="./docs/readme/zh/trio.webp" width="100%" alt="第 2 页合计 1.49 亿 Token，第 7 页盖章颁发深夜营业中，第 8 页保存海报">
-</p>
-
-> **深夜营业中** · 夜间记录占 41%，最晚一笔 08.14 03:47。小票先困了。<br>
-> 还解锁了「会话续航王」和「词元大户」。
-
 这张示例小票记了 **412 场会话**。第 4 页能查哪些 Agent 调用了各个模型，第 8 页能保存 1080 × 1920 的 PNG 海报。
 
 <p align="center">
-  <img src="./docs/readme/zh/demo.gif" width="302" alt="从开始打印、查看模型和作息，到揭晓称号、保存海报的完整翻页演示">
-  <img src="./docs/readme/zh/poster.png" width="368" alt="导出的中文海报示例。Claude Code 占 68%，最长连更 19 天，客气词 127 次，较真词 89 次。">
+  <img src="./docs/readme/zh/trio.webp" width="100%" alt="第 2 页合计 1.49 亿 Token，第 7 页盖章颁发深夜营业中，第 8 页保存海报">
 </p>
 
 <details>
@@ -88,7 +89,7 @@ node dist/cli.js --demo
 
 ## 打印我的小票
 
-在执行过 `npm ci` 的项目目录里，先核对各来源的覆盖日期、会话和模型，再打开自己的年度小票。
+按[上面的步骤](#先试一张)解压项目并运行 `npm ci` 后，先核对各来源的覆盖日期、会话和模型，再打开自己的年度小票。
 
 ```bash
 node dist/cli.js --diagnose

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./docs/readme/en/hero.webp" width="100%" alt="Your year with AI, itemized. A sample 2026 receipt with the title Open Late.">
+  <a href="#a-sample-receipt"><img src="./docs/readme/en/hero.webp" width="100%" alt="Your year with AI, itemized. Watch the 2026 sample receipt."></a>
 </p>
 
 <h1 align="center">Coding Wrapped</h1>
@@ -10,11 +10,22 @@
 </p>
 
 <p align="center">
-  <a href="#a-sample-receipt">Preview</a> ·
+  <a href="#a-sample-receipt">17s demo</a> ·
   <a href="#print-your-receipt">Print yours</a> ·
   <a href="#supported-agents">Sources</a> ·
   <a href="./README.md">中文</a>
 </p>
+
+## A sample receipt
+
+<p align="center">
+  <a href="#try-the-demo"><img src="./docs/readme/en/demo.gif" width="302" alt="Eight-page receipt walkthrough. Select to see the demo command."></a>
+  <img src="./docs/readme/en/poster.png" width="368" alt="Exported poster. Claude Code accounted for 68% of tokens, the longest streak was 19 days, and there were 127 polite phrases and 89 fix phrases.">
+</p>
+
+> **Open Late** · 41% of activity after hours. Latest entry at 08.14 03:47. Even the receipt got sleepy.
+>
+> Also earned **Long Haul** and **Token Tycoon**.
 
 ## Try the demo
 
@@ -27,20 +38,10 @@ node dist/cli.js --demo
 
 Select **Print my receipt**, then swipe or use the arrow keys. The `--demo` flag loads the built-in sample marked **DEMO DATA**. Press `Ctrl+C` to stop the server.
 
-## A sample receipt
-
-<p align="center">
-  <img src="./docs/readme/en/trio.webp" width="100%" alt="Pages 2, 7 and 8 show a total of 148.6M tokens, the title Open Late and the poster download.">
-</p>
-
-> **Open Late** · 41% of activity after hours. Latest entry at 08.14 03:47. Even the receipt got sleepy.<br>
-> Also earned **Long Haul** and **Token Tycoon**.
-
 This example covers **412 sessions**. Page 4 links each model to the agents that recorded its usage. On page 8, save a 1080 × 1920 PNG to share.
 
 <p align="center">
-  <img src="./docs/readme/en/demo.gif" width="302" alt="Walkthrough from the cover to model rankings, hours, the year-end title and the poster download">
-  <img src="./docs/readme/en/poster.png" width="368" alt="Exported poster. Claude Code accounted for 68% of tokens, the longest streak was 19 days, and there were 127 polite phrases and 89 fix phrases.">
+  <img src="./docs/readme/en/trio.webp" width="100%" alt="Pages 2, 7 and 8 show a total of 148.6M tokens, the title Open Late and the poster download.">
 </p>
 
 <details>
@@ -88,7 +89,7 @@ One to three sessions earn Soft Opening. Other receipts that fall outside the te
 
 ## Print your receipt
 
-After `npm ci`, run these commands from the project directory. The first lists coverage dates, sessions and models for each source. The second opens your receipt and generates a phone QR.
+After [setting up the project](#try-the-demo), run these commands from the project directory. The first lists coverage dates, sessions and models for each source. The second opens your receipt and generates a phone QR.
 
 ```bash
 node dist/cli.js --diagnose
