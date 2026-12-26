@@ -2,9 +2,8 @@ import path from "node:path";
 import type { AgentAdapter, ScanOptions } from "../types.js";
 import { isDir, walkFiles } from "../util/fs.js";
 import { asRecord, num, readJsonlFile, str } from "../util/jsonl.js";
-import { countPhrases, extractUserText } from "../util/phrases.js";
 import { inYear, parseTime } from "../util/time.js";
-import { addUsage, makeSession, noteCoverage, safeScan, touch } from "./common.js";
+import { addPrompt, addUsage, makeSession, messageUsage, safeScan, touch } from "./common.js";
 
 export const qwenAdapter: AgentAdapter = {
   id: "qwen",
@@ -28,37 +27,35 @@ export const qwenAdapter: AgentAdapter = {
           const rec = asRecord(row);
           if (!rec) continue;
           const at = parseTime(rec.timestamp);
+          if (!at || !inYear(at, options.year)) continue;
+          const message = asRecord(rec.message);
           const type = str(rec.type);
+          if (type !== "user" && type !== "assistant") continue;
           if (type === "user") {
-            session.prompts += 1;
-            const phrases = countPhrases(extractUserText(rec.message ?? rec));
-            session.polite += phrases.polite;
-            session.pushback += phrases.pushback;
-          }
-          if (at && inYear(at, options.year)) {
+            addPrompt(session, rec.message ?? rec);
             touch(session, at);
-            noteCoverage(scan, at);
+            continue;
           }
-          if (type !== "assistant") continue;
+          const usage = asRecord(rec.usageMetadata ?? message?.usageMetadata);
+          const other = messageUsage(rec.usage ?? message?.usage);
+          if (!usage && !other) continue;
           const uuid = str(rec.uuid);
           if (uuid) {
             if (seen.has(uuid)) continue;
             seen.add(uuid);
           }
-          const usage = asRecord(rec.usageMetadata);
-          if (!usage) continue;
-          if (at && !inYear(at, options.year)) continue;
-          const cached = num(usage.cachedContentTokenCount);
-          const prompt = num(usage.promptTokenCount);
+          touch(session, at);
+          const cached = num(usage?.cachedContentTokenCount);
+          const prompt = num(usage?.promptTokenCount);
           addUsage(
             session,
-            {
+            other ?? {
               input: Math.max(0, prompt - cached),
-              output: num(usage.candidatesTokenCount) + num(usage.thoughtsTokenCount),
+              output: num(usage?.candidatesTokenCount) + num(usage?.thoughtsTokenCount),
               cacheRead: cached,
               cacheWrite: 0,
             },
-            str(rec.model),
+            str(usage?.model) || str(message?.model) || str(rec.model),
           );
           session.turns += 1;
         }

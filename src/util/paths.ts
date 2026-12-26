@@ -1,32 +1,25 @@
 import os from "node:os";
 import path from "node:path";
+import { listDir } from "./fs.js";
+
+export function appDataRoot(home: string, platform: NodeJS.Platform, env: NodeJS.ProcessEnv): string {
+  if (platform === "darwin") return path.join(home, "Library", "Application Support");
+  if (platform === "win32") return env.APPDATA || path.join(home, "AppData", "Roaming");
+  return env.XDG_CONFIG_HOME || path.join(home, ".config");
+}
 
 export function vscodeUserRoots(
   home: string,
   platform: NodeJS.Platform,
   env: NodeJS.ProcessEnv,
 ): string[] {
-  const roots: string[] = [];
-  if (platform === "darwin") {
-    roots.push(path.join(home, "Library", "Application Support", "Code", "User"));
-    roots.push(path.join(home, "Library", "Application Support", "Code - Insiders", "User"));
-    roots.push(path.join(home, "Library", "Application Support", "VSCodium", "User"));
-    roots.push(path.join(home, "Library", "Application Support", "Cursor", "User"));
-  } else if (platform === "win32") {
-    const appdata = env.APPDATA || path.join(home, "AppData", "Roaming");
-    roots.push(path.join(appdata, "Code", "User"));
-    roots.push(path.join(appdata, "Code - Insiders", "User"));
-    roots.push(path.join(appdata, "VSCodium", "User"));
-    roots.push(path.join(appdata, "Cursor", "User"));
-  } else {
-    const config = env.XDG_CONFIG_HOME || path.join(home, ".config");
-    roots.push(path.join(config, "Code", "User"));
-    roots.push(path.join(config, "Code - Insiders", "User"));
-    roots.push(path.join(config, "VSCodium", "User"));
-    roots.push(path.join(config, "Cursor", "User"));
-  }
+  const base = appDataRoot(home, platform, env);
+  const roots = ["Code", "Code - Insiders", "VSCodium", "Cursor"].map((app) => path.join(base, app, "User"));
   roots.push(path.join(home, ".vscode-server", "data", "User"));
-  return roots;
+  return roots.flatMap((root) => {
+    const profiles = path.join(root, "profiles");
+    return [root, ...listDir(profiles).map((id) => path.join(profiles, id))];
+  });
 }
 
 export function cursorStateDb(
@@ -34,23 +27,7 @@ export function cursorStateDb(
   platform: NodeJS.Platform,
   env: NodeJS.ProcessEnv,
 ): string {
-  if (platform === "darwin") {
-    return path.join(
-      home,
-      "Library",
-      "Application Support",
-      "Cursor",
-      "User",
-      "globalStorage",
-      "state.vscdb",
-    );
-  }
-  if (platform === "win32") {
-    const appdata = env.APPDATA || path.join(home, "AppData", "Roaming");
-    return path.join(appdata, "Cursor", "User", "globalStorage", "state.vscdb");
-  }
-  const config = env.XDG_CONFIG_HOME || path.join(home, ".config");
-  return path.join(config, "Cursor", "User", "globalStorage", "state.vscdb");
+  return path.join(appDataRoot(home, platform, env), "Cursor", "User", "globalStorage", "state.vscdb");
 }
 
 export function defaultHome(): string {

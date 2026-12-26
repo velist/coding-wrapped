@@ -9,6 +9,16 @@ export const AGENT_IDS = [
   "copilot",
   "cline",
   "roo",
+  "kilo",
+  "copilot-chat",
+  "antigravity",
+  "deepseek",
+  "openclaw",
+  "pi",
+  "hermes",
+  "qoder",
+  "codebuddy",
+  "workbuddy",
 ] as const;
 
 export type AgentId = (typeof AGENT_IDS)[number];
@@ -24,6 +34,16 @@ export const AGENT_LABELS: Record<AgentId, string> = {
   copilot: "GitHub Copilot CLI",
   cline: "Cline",
   roo: "Roo Code",
+  kilo: "Kilo Code",
+  "copilot-chat": "VS Code Copilot Chat",
+  antigravity: "Antigravity",
+  deepseek: "DeepSeek Harness",
+  openclaw: "OpenClaw",
+  pi: "Pi",
+  hermes: "Hermes Agent",
+  qoder: "Qoder",
+  codebuddy: "CodeBuddy",
+  workbuddy: "WorkBuddy",
 };
 
 export interface TokenBucket {
@@ -39,6 +59,8 @@ export interface SessionRecord {
   startedAt: number;
   endedAt: number;
   model: string;
+  /** Per-call attribution. The empty key holds usage without a reported model. */
+  modelUsage?: Map<string, TokenBucket>;
   tokens: TokenBucket;
   turns: number;
   prompts: number;
@@ -62,7 +84,6 @@ export interface ScanOptions {
   year: number;
   platform?: NodeJS.Platform;
   env?: NodeJS.ProcessEnv;
-  claudeCounted?: boolean;
 }
 
 export interface AgentAdapter {
@@ -83,6 +104,7 @@ export interface ModelShare {
   name: string;
   tokens: number;
   share: number;
+  agents: string[];
 }
 
 export interface LoyaltyBadge {
@@ -97,6 +119,7 @@ export interface Persona {
   en: string;
   zhLine: string;
   enLine: string;
+  also?: Pick<Persona, "id" | "zh" | "en">[];
 }
 
 export interface WrappedReport {
@@ -131,6 +154,7 @@ export interface WrappedReport {
   };
   agentShares: NamedShare[];
   topModels: ModelShare[];
+  unattributedTokens: number;
   loyalty: LoyaltyBadge;
   hourly: number[];
   longestStreakDays: number;

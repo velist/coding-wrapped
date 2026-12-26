@@ -1,6 +1,5 @@
 import { estimateCostUsd, prettyModel } from "./pricing.js";
-import { pickLoyalty, pickPersona } from "./persona.js";
-import { sanitizeLabel } from "./privacy.js";
+import { finishReport } from "./persona.js";
 import type { AdapterScan, NamedShare, SessionRecord, WrappedReport } from "./types.js";
 import { AGENT_LABELS } from "./types.js";
 import { formatHm, formatMd, isoDate, localDateKey, tokenTotal, weekLabel } from "./util/time.js";
@@ -24,7 +23,7 @@ export function buildReport(
   const dayTokens = new Map<string, { tokens: number; sessions: number }>();
   const weekTokens = new Map<string, number>();
   const agentMap = new Map<string, { tokens: number; sessions: number }>();
-  const modelMap = new Map<string, number>();
+  const modelMap = new Map<string, { tokens: number; agents: Set<string> }>();
 
   let input = 0;
   let output = 0;
@@ -37,8 +36,7 @@ export function buildReport(
   let cost = 0;
   let latestNightMs: number | null = null;
   let latestNightScore = -1;
-  let nightEvents = 0;
-  let allEvents = 0;
+  const paired = { prompts: 0, turns: 0 };
   let longest: { turns: number; minutes: number } | null = null;
   let coverageStart: number | null = null;
   let coverageEnd: number | null = null;
@@ -60,22 +58,33 @@ export function buildReport(
     cacheWrite += session.tokens.cacheWrite;
     prompts += session.prompts;
     turns += session.turns;
+    // Some sources retain only usage or only prompt history. Neither can establish a ratio.
+    if (session.prompts && session.turns) {
+      paired.prompts += session.prompts;
+      paired.turns += session.turns;
+    }
     polite += session.polite;
     pushback += session.pushback;
-    cost += estimateCostUsd(session.model, session.tokens);
+    const usage = session.modelUsage ?? new Map([[session.model, session.tokens]]);
+    for (const [model, bucket] of usage) {
+      cost += estimateCostUsd(model, bucket);
+      const name = prettyModel(model);
+      const count = tokenTotal(bucket);
+      if (!name || count <= 0) continue;
+      const entry = modelMap.get(name) ?? { tokens: 0, agents: new Set<string>() };
+      entry.tokens += count;
+      entry.agents.add(AGENT_LABELS[session.agent]);
+      modelMap.set(name, entry);
+    }
 
     const agent = agentMap.get(session.agent) ?? { tokens: 0, sessions: 0 };
     agent.tokens += tokens;
     agent.sessions += 1;
     agentMap.set(session.agent, agent);
 
-    const modelName = prettyModel(sanitizeLabel(session.model || "Unknown", "Unknown"));
-    modelMap.set(modelName, (modelMap.get(modelName) ?? 0) + Math.max(tokens, 1));
-
     const stamps = session.activity.length ? session.activity : [session.startedAt].filter(Boolean);
     for (const ms of stamps) {
       if (!ms) continue;
-      allEvents += 1;
       hourly[new Date(ms).getHours()] += 1;
       const day = localDateKey(ms);
       const bucket = dayTokens.get(day) ?? { tokens: 0, sessions: 0 };
@@ -83,12 +92,9 @@ export function buildReport(
       dayTokens.set(day, bucket);
       weekTokens.set(weekLabel(ms), (weekTokens.get(weekLabel(ms)) ?? 0) + tokens / Math.max(1, stamps.length));
       const score = nightScore(ms);
-      if (score != null) {
-        nightEvents += 1;
-        if (score > latestNightScore) {
-          latestNightScore = score;
-          latestNightMs = ms;
-        }
+      if (score != null && score > latestNightScore) {
+        latestNightScore = score;
+        latestNightMs = ms;
       }
       coverageStart = coverageStart == null ? ms : Math.min(coverageStart, ms);
       coverageEnd = coverageEnd == null ? ms : Math.max(coverageEnd, ms);
@@ -97,9 +103,9 @@ export function buildReport(
     const bucket = dayTokens.get(day);
     if (bucket) bucket.sessions += 1;
 
-    const minutes = Math.max(0, (session.endedAt - session.startedAt) / 60000);
-    if (!longest || session.turns > longest.turns || (session.turns === longest.turns && minutes > longest.minutes)) {
-      longest = { turns: session.turns, minutes: Math.round(minutes) };
+    const minutes = Math.max(0, Math.round((session.endedAt - session.startedAt) / 60000));
+    if (!longest || minutes > longest.minutes || (minutes === longest.minutes && session.turns > longest.turns)) {
+      longest = { turns: session.turns, minutes };
     }
   }
 
@@ -114,11 +120,12 @@ export function buildReport(
     }))
     .sort((a, b) => b.tokens - a.tokens || b.sessions - a.sessions);
 
-  const modelTotal = [...modelMap.values()].reduce((a, b) => a + b, 0);
+  const modelTotal = [...modelMap.values()].reduce((sum, entry) => sum + entry.tokens, 0);
   const topModels = [...modelMap.entries()]
-    .map(([name, tokens]) => ({ name, tokens, share: modelTotal ? tokens / modelTotal : 0 }))
-    .sort((a, b) => b.tokens - a.tokens)
-    .slice(0, 5);
+    .map(([name, { tokens, agents }]) => ({
+      name, tokens, share: totalTokens ? tokens / totalTokens : 0, agents: [...agents],
+    }))
+    .sort((a, b) => b.tokens - a.tokens);
 
   const days = [...dayTokens.keys()].sort();
   let streak = 0;
@@ -147,15 +154,14 @@ export function buildReport(
   const cacheDenom = input + cacheRead + cacheWrite;
   const cacheHitRate = cacheDenom > 0 ? cacheRead / cacheDenom : 0;
   const detected = scans
-    .filter((scan) => scan.detected || scan.sessions.length)
+    .filter((scan) => scan.sessions.length > 0)
     .map((scan) => ({ id: scan.id, label: scan.label }));
 
   const claudePartial = scans.some((scan) => scan.warnings.includes("claude-coverage-partial"));
-  const tokenDataPartial = scans.some(
-    (scan) => scan.id === "cursor" && scan.sessions.length > 0 && scan.sessions.every((s) => tokenTotal(s.tokens) === 0),
-  );
+  const tokenDataPartial = sessions.some((session) => !tokenTotal(session.tokens)) ||
+    scans.some((scan) => scan.warnings.some((warning) => warning !== "claude-coverage-partial"));
 
-  const draft: WrappedReport = {
+  return finishReport({
     year,
     demo,
     generatedAt: new Date().toISOString(),
@@ -179,7 +185,7 @@ export function buildReport(
       turns,
       estimatedCostUsd: Math.round(cost * 100) / 100,
       cacheHitRate,
-      booksSanti: totalTokens > 0 ? Math.max(1, Math.round(totalTokens / SANTI_TOKENS)) : 0,
+      booksSanti: Math.round(totalTokens / SANTI_TOKENS),
     },
     favoriteAgent: agentShares[0] ?? null,
     favoriteModel: topModels[0]?.name ?? "—",
@@ -191,7 +197,7 @@ export function buildReport(
     },
     agentShares,
     topModels,
-    loyalty: { id: "regular", zh: "稳定搭子", en: "Steady Pair" },
+    unattributedTokens: Math.max(0, totalTokens - modelTotal),
     hourly,
     longestStreakDays: bestStreak,
     busiestDay,
@@ -200,24 +206,8 @@ export function buildReport(
     pushbackCount: pushback,
     avgTurnsPerSession: sessions.length ? Math.round((turns / sessions.length) * 10) / 10 : 0,
     longestSession: longest,
-    persona: pickPersona({
-      tokens: totalTokens,
-      cacheHitRate,
-      lateNightShare: allEvents ? nightEvents / allEvents : 0,
-      latestHour: latestNightMs != null ? new Date(latestNightMs).getHours() : null,
-      agentCount: agentShares.length,
-      modelCount: topModels.length,
-      topShare: agentShares[0]?.share ?? 0,
-      polite,
-      pushback,
-      longestMinutes: longest?.minutes ?? 0,
-      streak: bestStreak,
-      sessions: sessions.length,
-    }),
     tokenDataPartial,
-  };
-  draft.loyalty = pickLoyalty(draft);
-  return draft;
+  }, paired);
 }
 
 export function summarizeSessions(sessions: SessionRecord[]): number {

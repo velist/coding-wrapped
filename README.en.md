@@ -1,42 +1,133 @@
-# coding-wrapped
+<p align="center">
+  <a href="#a-sample-receipt"><img src="./docs/readme/en/hero.webp" width="100%" alt="Your year with AI, itemized. Watch the 2026 sample receipt."></a>
+</p>
 
-If this year-end receipt helped, star the repo ⭐  
-[github.com/velist/coding-wrapped](https://github.com/velist/coding-wrapped)
+<h1 align="center">Coding Wrapped</h1>
 
-`npx coding-wrapped-2026` is a 100% local, zero-network, zero-telemetry 2026 year-end review for Coding Agents.
+<p align="center">
+  Your year with AI, printed as a receipt.<br>
+  8 pages, one poster, 20 local sources.
+</p>
 
-It reads session logs already on your machine, opens an 8-page swipeable H5 receipt in the browser, and builds a downloadable 9:16 PNG poster. The QR code is generated offline and points to the open-source repo.
+<p align="center">
+  <a href="#a-sample-receipt">17s demo</a> ·
+  <a href="#print-your-receipt">Print yours</a> ·
+  <a href="#supported-agents">Sources</a> ·
+  <a href="./README.md">中文</a>
+</p>
 
-中文说明: [README.md](./README.md)
+## A sample receipt
 
-## Quick start
+<p align="center">
+  <a href="#try-the-demo"><img src="./docs/readme/en/demo.gif" width="302" alt="Eight-page receipt walkthrough. Select to see the demo command."></a>
+  <img src="./docs/readme/en/poster.png" width="368" alt="Exported poster. Claude Code accounted for 68% of tokens, the longest streak was 19 days, and there were 127 polite phrases and 89 fix phrases.">
+</p>
 
-After the npm publish:
+> **Open Late** · 41% of activity after hours. Latest entry at 08.14 03:47. Even the receipt got sleepy.
+>
+> Also earned **Long Haul** and **Token Tycoon**.
+
+## Try the demo
+
+On GitHub, choose **Code → Download ZIP**, unzip it and open a terminal in the project folder. We recommend Node.js 22.15+ or 24+.
 
 ```bash
-npx coding-wrapped-2026
-npx coding-wrapped-2026 --lan
-npx coding-wrapped-2026 --demo
+npm ci
+node dist/cli.js --demo
 ```
 
-Prebuilt GitHub Release tarball (no local build, and no npm `EALLOWGIT` block):
+Select **Print my receipt**, then swipe or use the arrow keys. The `--demo` flag loads the built-in sample marked **DEMO DATA**. Press `Ctrl+C` to stop the server.
+
+This example covers **412 sessions**. Page 4 links each model to the agents that recorded its usage. On page 8, save a 1080 × 1920 PNG to share.
+
+<p align="center">
+  <img src="./docs/readme/en/trio.webp" width="100%" alt="Pages 2, 7 and 8 show a total of 148.6M tokens, the title Open Late and the poster download.">
+</p>
+
+<details>
+<summary><b>See all eight pages as stills and read the text version</b></summary>
+
+![Cover, total, token breakdown, agents and models, hours, field notes, title and poster](./docs/readme/en/pages.webp)
+
+```text
+2026 RECEIPT · DEMO DATA
+───────────────────────────────
+Title         Open Late
+Tokens        148.6M
+Sessions      412
+Top agent     Claude Code · 68%
+Top model     Claude Opus 4.5
+Latest entry  08.14 03:47
+Best streak   19 days
+Polite / fix  127 / 89
+───────────────────────────────
+See you next year.
+```
+
+</details>
+
+## Which title did you earn?
+
+Page 7 awards **one title** and up to **two runners-up**. These examples come from three different sets of sample records.
+
+| Title | On the receipt |
+| --- | --- |
+| Prompt Conductor | 200 prompts, 660 agent turns. That's 3.3 turns per prompt. |
+| Final Approver | 265 fix and error phrases, 127 polite ones. You get the final say. |
+| Long Haul | 98 turns spanning 154 minutes from first entry to last. Roll credits. |
+
+The other seven titles are Open Late, Token Tycoon, Cache Regular, Agent Sampler, Model Sampler, The Usual and Streak Keeper.
+
+<details>
+<summary>Does one late night earn Open Late?</summary>
+
+Open Late requires at least four sessions and 20 or more events between 22:00 and 05:59. Those events must account for at least 25% of all activity. When several titles qualify, the highest score wins. Session duration spans the first and last entries.
+
+One to three sessions earn Soft Opening. Other receipts that fall outside the ten titles get À La Carte or Steady Regular based on session count. [See the scoring rules](./src/persona.ts)
+
+</details>
+
+## Print your receipt
+
+After [setting up the project](#try-the-demo), run these commands from the project directory. The first lists coverage dates, sessions and models for each source. The second opens your receipt and generates a phone QR.
 
 ```bash
-npx --yes https://github.com/velist/coding-wrapped/releases/download/v1.0.0/coding-wrapped-2026-1.0.0.tgz
-npx --yes https://github.com/velist/coding-wrapped/releases/download/v1.0.0/coding-wrapped-2026-1.0.0.tgz --lan
-npx --yes https://github.com/velist/coding-wrapped/releases/download/v1.0.0/coding-wrapped-2026-1.0.0.tgz --demo
+node dist/cli.js --diagnose
+node dist/cli.js --lan
 ```
 
-`--lan`: Make sure your phone and computer are on the same Wi-Fi / local network before scanning.
+For a preview on this computer only, run `node dist/cli.js`.
 
-- The default bind address is `127.0.0.1`.
-- `--lan` binds the LAN and prints a terminal QR code with a one-time token, so a phone on the same Wi-Fi / local network can open the receipt. The phone and computer must be on the same Wi-Fi / local network. Requests without the token are rejected.
-- `--demo` loads sample data, marked DEMO DATA.
+<details>
+<summary>Already have the 1.1.0 tarball?</summary>
+
+Run these commands in the folder containing the `.tgz` file. To try the sample first, replace `--lan` with `--demo`.
+
+```bash
+npx --yes ./coding-wrapped-2026-1.1.0.tgz --diagnose
+npx --yes ./coding-wrapped-2026-1.1.0.tgz --lan
+```
+
+</details>
+
+### View on a phone
+
+> [!NOTE]
+> **For your own receipt**, scan the QR from `--lan` in the terminal or under **View on phone** on the cover. Anyone on your local network with that link can see this receipt while the server is running.<br>
+> **For friends**, share the poster from page 8. Its QR opens this GitHub repository.
+
+1. Keep the terminal open and connect both devices to the same Wi-Fi. Use the phone camera to scan the code. Scan again after each restart.
+2. With multiple network interfaces, choose the computer's Wi-Fi address on the receipt or run `node dist/cli.js --lan-ip 192.168.1.8` with its local IPv4 address. If you copy the link manually, include the entire `?token=…` suffix.
+3. For timeouts, check the browser's local network permission, the firewall's inbound rule for Node.js, VPN routing and guest Wi-Fi isolation. You can also run `node dist/cli.js --out wrapped.html` and transfer the single file to your phone to open in a browser.
+
+### Flags
 
 | Flag | Meaning |
 | --- | --- |
 | `--demo` | Load sample data, marked DEMO DATA |
-| `--lan` | LAN viewing with a terminal QR code and access token. Phone and computer must be on the same Wi-Fi / local network |
+| `--lan` | Share over the LAN with a QR in the terminal and desktop receipt |
+| `--lan-ip 192.168.1.8` | Enable LAN viewing and prefer the specified local interface for the QR |
+| `--diagnose` | Print coverage dates, sessions, tokens and models by agent, then exit |
 | `--year 2026` | Year to scan. Default: 2026 |
 | `--port 4173` | Port. Default: ephemeral |
 | `--no-open` | Do not open the browser |
@@ -44,44 +135,69 @@ npx --yes https://github.com/velist/coding-wrapped/releases/download/v1.0.0/codi
 
 ## Supported agents
 
+The scanner supports 20 sources, including Claude Code, Codex, Cursor, OpenCode, Kimi Code and DeepSeek Harness. The receipt lists agents with recorded activity in the selected year.
+
+<details>
+<summary><b>View all 20 sources and their log locations</b></summary>
+
 1. Claude Code — `~/.claude/projects/**/*.jsonl`, subagents, and `history.jsonl`. Repeated `usage` on the same `message.id` is counted once.
-2. Codex CLI — `~/.codex/sessions/**/rollout-*.jsonl` and `archived_sessions`, including `.jsonl.zst`. Only `last_token_usage` is summed.
+2. Codex CLI — `~/.codex/sessions/**/rollout-*.jsonl` and `archived_sessions`, including `.jsonl.zst`. Deduplicates response records and `last_token_usage` events.
 3. Cursor IDE + CLI — read-only `state.vscdb` via `cursorDiskKV`, plus `~/.cursor/chats/`. `ItemTable` is never read. Sessions without token counts still contribute prompts, timestamps, and the late-night record.
-4. OpenCode — `opencode.db` and legacy `storage/` JSON. Claude proxy turns are skipped when Claude Code logs were already counted.
-5. Gemini CLI — `~/.gemini/tmp/`, plus Antigravity at `~/.gemini/antigravity-cli/brain/`.
-6. Kimi Code — `~/.kimi-code/sessions/` and `~/.kimi/`.
+4. OpenCode — `message` and `session_message` tables in `opencode.db`, plus legacy `storage/` JSON. Migrated copies are deduplicated by session and message ID.
+5. Gemini CLI — JSON and JSONL chats under `~/.gemini/tmp/`, including late usage updates.
+6. Kimi Code — `~/.kimi-code/sessions/`, `~/.kimi/sessions/`, and the Kimi desktop runtime. Older `StatusUpdate` records without model names still count toward the agent’s tokens.
 7. Qwen Code — `~/.qwen/`.
 8. GitHub Copilot CLI — `~/.copilot/session-state/*/events.jsonl` and `~/.copilot/otel/**/*.jsonl`.
 9. Cline — VS Code `globalStorage/saoudrizwan.claude-dev/tasks/`.
 10. Roo Code — VS Code `globalStorage/rooveterinaryinc.roo-cline/tasks/`.
+11. Kilo Code — `~/.local/share/kilo/kilo.db` and `kilocode.kilo-code/tasks/`.
+12. VS Code Copilot Chat — JSON and JSONL snapshots and patches in `workspaceStorage/*/chatSessions/` and `globalStorage/emptyWindowChatSessions/`.
+13. Antigravity — `transcript_full.jsonl` and session exports under `~/.gemini/antigravity*/brain/`.
+14. DeepSeek Harness — `session*.jsonl` and compressed `.zstd` logs in `~/.dsh/sessions/`.
+15. OpenClaw — `sessions/` JSONL and `agent/openclaw-agent.sqlite` usage tables under `~/.openclaw/agents/*/`.
+16. Pi — `~/.pi/agent/sessions/`.
+17. Hermes Agent — `~/.hermes/state.db` and `profiles/*/state.db`.
+18. Qoder — `~/.qoder/projects/` and `~/.qoder-cn/projects/`.
+19. CodeBuddy — `~/.codebuddy/projects/`.
+20. WorkBuddy — `~/.workbuddy/projects/` and `~/.workbuddy-ai/projects/`.
 
-Missing folders, corrupt JSONL lines, and locked databases do not crash the CLI.
+</details>
+
+### Where do DeepSeek and Kimi show up?
+
+On page 4, select **Models** to see which agents recorded each model. Suppose you start an OpenCode session with DeepSeek and switch to Kimi midway through. Running `node dist/cli.js --diagnose --year 2026` on that sample prints the following lines.
+
+```text
+OpenCode · 2026-03-02 → 2026-03-02 · 1 次会话 · 10000 Tokens
+  DeepSeek V3  6000
+  Kimi K2.5  3000
+  未标明模型 / unattributed  1000
+```
+
+OpenCode gets one session. Each model gets its own tokens. The remaining 1,000 appear under **Model not recorded**. Percentages use all 10,000 tokens. Models need an explicit name and positive token usage to appear. If a proxy records an alias, the receipt shows that alias.
+
+If part of the year is missing, check the coverage dates in `--diagnose`. Prompt-only history still contributes sessions and activity times. Older Kimi records with usage alone count toward the Kimi Code total. Coverage depends on logs still on the computer. Deleted and cloud-only conversations fall outside the local scan.
 
 ## Privacy
 
-- No network, no upload, no telemetry.
-- The H5 pages and poster only show aggregates, agent/model names, the persona, and the covered date range.
-- Code snippets, file paths, project names, raw prompts, and secrets stay out of the review.
-- Thanks / pushback phrases are stored as counts only.
-- `--lan` listens on the LAN only when you ask for it, and only with the token generated for that run. The phone and computer must be on the same Wi-Fi / local network.
-
-Claude Code keeps about 30 days of transcripts by default. Coverage follows whatever is still on disk.
+- Scanning, counting, rendering and QR generation run locally with no uploads or telemetry.
+- The receipt and poster show totals, dates, agents, models and titles. Code, paths, project names, raw prompts and secrets stay on your computer. Only counts are kept for polite and fix phrases.
+- The server listens on localhost by default. The `--lan` and `--lan-ip` flags enable network access for the current run. Stopping the server ends access.
 
 ## Development
 
-Node.js 20+. SQLite uses built-in `node:sqlite`, so install does not need a native compiler.
+The CLI supports Node.js 20+. Use Node.js 22.15+ or 24+ for full scanning and tests. When built-in SQLite or Zstandard support is missing, the CLI tries the local `sqlite3` and `zstd` commands. The terminal identifies agents affected by database or compression errors.
 
 ```bash
-npm install
+npm ci
 npm test
-node dist/cli.js --demo --no-open
 npm start
 ```
 
-`npm start` serves the sample H5 on `PORT` or `3000` for an online preview. It shows demo data only and does not read real logs from the host.
+`npm start` serves the built-in demo on `PORT` (default `3000`). Run `npm pack` to build a local tarball.
 
 ## License
 
-MIT. The vendored QR library `qrcode-generator` is also MIT; see `vendor/LICENSE.qrcode-generator`.
+[MIT](./LICENSE) · The bundled [qrcode-generator](./vendor/LICENSE.qrcode-generator) also uses the MIT license.
 
-If this receipt was useful, star [github.com/velist/coding-wrapped](https://github.com/velist/coding-wrapped) ⭐
+Thanks for stopping by. See you next year. [Star Coding Wrapped on GitHub](https://github.com/velist/coding-wrapped)

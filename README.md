@@ -1,89 +1,203 @@
-# coding-wrapped
+<p align="center">
+  <a href="#打印出来长这样"><img src="./docs/readme/zh/hero.webp" width="100%" alt="和 AI 搭子的年度对账单。点开查看 2026 年度小票演示。"></a>
+</p>
 
-如果这张年度小票帮到你，欢迎去 GitHub 点个 Star ⭐  
-[github.com/velist/coding-wrapped](https://github.com/velist/coding-wrapped)
+<h1 align="center">Coding Wrapped</h1>
 
-`npx coding-wrapped-2026`：100% 本地、零网络、零遥测的 2026 Coding Agent 年度盘点。
+<p align="center">
+  你和 AI 搭子的一年，打成 8 页小票。<br>
+  附一张 9:16 海报，发群里对个账。
+</p>
 
-它只读你电脑上的会话日志，在本机拉起一张可滑动的 8 页 H5 小票，并生成可下载的 9:16 PNG 海报。二维码在浏览器里离线生成，指向开源仓库。
+<p align="center">
+  <a href="#打印出来长这样">17 秒演示</a> ·
+  <a href="#打印我的小票">开始打印</a> ·
+  <a href="#支持的-agent">数据源</a> ·
+  <a href="./README.en.md">English</a>
+</p>
 
-English: [README.en.md](./README.en.md)
+## 打印出来长这样
 
-## 快速开始
+<p align="center">
+  <a href="#先试一张"><img src="./docs/readme/zh/demo.gif" width="302" alt="8 页小票翻页演示，点击查看运行命令"></a>
+  <img src="./docs/readme/zh/poster.png" width="368" alt="导出的中文海报示例。Claude Code 占 68%，最长连更 19 天，客气词 127 次，较真词 89 次。">
+</p>
 
-npm 发布后：
+> **深夜营业中** · 夜间记录占 41%，最晚一笔 08.14 03:47。小票先困了。
+>
+> 还解锁了「会话续航王」和「词元大户」。
+
+## 先试一张
+
+在 GitHub 点 **Code → Download ZIP**，解压后在项目目录打开终端（建议用 Node.js 22.15+ 或 24+）。
 
 ```bash
-npx coding-wrapped-2026
-npx coding-wrapped-2026 --lan
-npx coding-wrapped-2026 --demo
+npm ci
+node dist/cli.js --demo
 ```
 
-GitHub Release 预构建包（无需本地编译，也不会触发 npm 的 `EALLOWGIT`）：
+`--demo` 只用内置样例。浏览器打开后，点「开始打印」，用方向键或上下滑动翻页。回到终端按 `Ctrl+C` 退出。
+
+这张示例小票记了 **412 场会话**。第 4 页能查哪些 Agent 调用了各个模型，第 8 页能保存 1080 × 1920 的 PNG 海报。
+
+<p align="center">
+  <img src="./docs/readme/zh/trio.webp" width="100%" alt="第 2 页合计 1.49 亿 Token，第 7 页盖章颁发深夜营业中，第 8 页保存海报">
+</p>
+
+<details>
+<summary><b>展开 8 页静态图和文字小票</b></summary>
+
+![封面、年度合计、消耗明细、Agent 与模型、作息鉴定、协作彩蛋、年度称号、分享海报](./docs/readme/zh/pages.webp)
+
+```text
+2026 年度小票 · 示例数据
+──────────────────────────────
+年度称号      深夜营业中
+全年用量      1.49 亿 Token
+会话总数      412 场
+主力搭子      Claude Code · 68%
+常用模型      Claude Opus 4.5
+最晚一笔      08.14 03:47
+最长连更      19 天
+客气 / 较真   127 / 89 次
+──────────────────────────────
+谢谢惠顾，明年再对账
+```
+
+</details>
+
+## 今年你会拿到什么称号？
+
+第 7 页按记录评出 **1 个主称号**，最多再给 **2 个副称号**。下面三条短评来自不同的模拟记录。
+
+| 年度称号 | 小票上的短评 |
+| --- | --- |
+| 君子动口派 | 你发 200 条，Agent 跑了 660 轮。君子动口，它动手。 |
+| 终于当上甲方 | 较真词 265 次，客气词 127 次。今年终于轮到你当甲方。 |
+| 会话续航王 | 最长一场 98 轮，首尾跨了 2 小时 34 分。电影都散场了。 |
+
+另外 7 个称号是「深夜营业中」「词元大户」「缓存回头客」「Agent 全家桶」「模型雨露均沾」「铁打的搭子」和「连更选手」。
+
+<details>
+<summary>凌晨写过一次代码，就能拿到「深夜营业中」吗？</summary>
+
+至少要有 4 场会话，22:00 至次日 06:00 前的活动至少 20 条，且占全部活动的比例达到 25%，才会进入候选。多个称号同时入选时，按得分排序。会话时长取首末记录的时间跨度。
+
+只有 1–3 场会话时，小票会盖上「新店试营业」。其余没有命中特定称号的记录按会话数显示「点到为止」或「稳定输出」。[查看评选规则](./src/persona.ts)
+
+</details>
+
+## 打印我的小票
+
+按[上面的步骤](#先试一张)解压项目并运行 `npm ci` 后，先核对各来源的覆盖日期、会话和模型，再打开自己的年度小票。
 
 ```bash
-npx --yes https://github.com/velist/coding-wrapped/releases/download/v1.0.0/coding-wrapped-2026-1.0.0.tgz
-npx --yes https://github.com/velist/coding-wrapped/releases/download/v1.0.0/coding-wrapped-2026-1.0.0.tgz --lan
-npx --yes https://github.com/velist/coding-wrapped/releases/download/v1.0.0/coding-wrapped-2026-1.0.0.tgz --demo
+node dist/cli.js --diagnose
+node dist/cli.js --lan
 ```
 
-`--lan`：请确保手机和电脑连接同一个 Wi-Fi / 局域网后再扫码。
+只在电脑上看，运行 `node dist/cli.js` 即可。
 
-- 默认只绑定 `127.0.0.1`。
-- `--lan` 会绑定局域网，并在终端打印带一次性 token 的二维码，方便同一 Wi-Fi / 局域网下用手机打开。手机和电脑必须在同一个 Wi-Fi / 局域网。没有 token 的请求会被拒绝。
-- `--demo` 载入示例数据，页面标记「示例数据」。
+<details>
+<summary>已经拿到 1.1.0 安装包</summary>
 
-常用参数：
+在 `.tgz` 所在目录运行下面两行。也可以把 `--lan` 换成 `--demo` 先看示例。
+
+```bash
+npx --yes ./coding-wrapped-2026-1.1.0.tgz --diagnose
+npx --yes ./coding-wrapped-2026-1.1.0.tgz --lan
+```
+
+</details>
+
+### 用手机看
+
+> [!NOTE]
+> **看自己的小票**，扫 `--lan` 在终端或电脑小票首页「用手机看我的小票」里生成的二维码。持有链接的人可以在同一局域网内查看本次小票。<br>
+> **发给朋友**，用第 8 页导出的海报。海报上的二维码会打开 GitHub 仓库。
+
+1. 手机和电脑连同一 Wi-Fi，保持终端运行，用手机相机扫码。每次重启服务后都要重新扫码。
+2. 电脑有多张网卡时，在小票里切换到 Wi-Fi 地址，或运行 `node dist/cli.js --lan-ip 192.168.1.8`，把示例 IP 换成电脑的局域网 IPv4。手动打开链接时请复制完整地址，包含 `?token=…`。
+3. 连接超时可检查手机浏览器的本地网络权限、电脑防火墙对 Node.js 的入站许可、VPN 和访客 Wi-Fi 隔离。也可以用 `node dist/cli.js --out wrapped.html` 导出单文件，传到手机用浏览器打开。
+
+### 常用参数
 
 | 参数 | 作用 |
 | --- | --- |
 | `--demo` | 载入示例数据（页面标记「示例数据」） |
-| `--lan` | 局域网查看，终端打印扫码二维码。手机和电脑必须在同一个 Wi-Fi / 局域网 |
+| `--lan` | 局域网查看，终端和电脑小票提供二维码 |
+| `--lan-ip 192.168.1.8` | 开启局域网查看，优先用指定的本机网卡地址生成二维码 |
+| `--diagnose` | 逐个列出 Agent 的覆盖日期、会话、Token 和模型，输出后退出 |
 | `--year 2026` | 指定统计年份，默认 2026 |
 | `--port 4173` | 端口，默认随机 |
 | `--no-open` | 不自动打开浏览器 |
 | `--out wrapped.html` | 导出一份可离线打开的单文件 HTML |
 
-## 会扫描哪些 Agent
+## 支持的 Agent
+
+支持 Claude Code、Codex、Cursor、OpenCode、Kimi Code、DeepSeek Harness 等 20 个来源。小票只列出当年有活动记录的 Agent。
+
+<details>
+<summary><b>展开全部 20 个数据源和日志位置</b></summary>
 
 1. Claude Code — `~/.claude/projects/**/*.jsonl`、subagents、`history.jsonl`。同一 `message.id` 的重复 `usage` 只计一次。
-2. Codex CLI — `~/.codex/sessions/**/rollout-*.jsonl` 与 `archived_sessions`（含 `.jsonl.zst`）。只累加 `last_token_usage`。
+2. Codex CLI — `~/.codex/sessions/**/rollout-*.jsonl` 与 `archived_sessions`（含 `.jsonl.zst`）。按响应记录和 `last_token_usage` 去重。
 3. Cursor IDE + CLI — 只读打开 `state.vscdb` 的 `cursorDiskKV`，以及 `~/.cursor/chats/`。不读取 `ItemTable`。没有 Token 时仍统计会话、提问和最晚对话。
-4. OpenCode — `opencode.db` 与旧版 `storage/` JSON。若 Claude Code 已计入，会跳过 OpenCode 里的 Claude 代理回合。
-5. Gemini CLI — `~/.gemini/tmp/`，以及 Antigravity `~/.gemini/antigravity-cli/brain/`。
-6. Kimi Code — `~/.kimi-code/sessions/` 与 `~/.kimi/`。
+4. OpenCode — `opencode.db` 的 `message` 和 `session_message` 表，以及旧版 `storage/` JSON。迁移副本按会话和消息 ID 去重。
+5. Gemini CLI — `~/.gemini/tmp/` 的 JSON 和 JSONL 会话，含后补的 Token 记录。
+6. Kimi Code — `~/.kimi-code/sessions/`、`~/.kimi/sessions/` 和 Kimi 桌面端内置运行时，兼容旧版 `StatusUpdate`。旧版只记录用量时，可在 Kimi Code 下看到这部分 Token。
 7. Qwen Code — `~/.qwen/`。
 8. GitHub Copilot CLI — `~/.copilot/session-state/*/events.jsonl` 与 `~/.copilot/otel/**/*.jsonl`。
 9. Cline — VS Code `globalStorage/saoudrizwan.claude-dev/tasks/`。
 10. Roo Code — VS Code `globalStorage/rooveterinaryinc.roo-cline/tasks/`。
+11. Kilo Code — `~/.local/share/kilo/kilo.db` 和 `kilocode.kilo-code/tasks/`。
+12. VS Code Copilot Chat — `workspaceStorage/*/chatSessions/` 和 `globalStorage/emptyWindowChatSessions/` 的 JSON、JSONL 快照和增量记录。
+13. Antigravity — `~/.gemini/antigravity*/brain/` 下的 `transcript_full.jsonl` 等会话导出。
+14. DeepSeek Harness — `~/.dsh/sessions/` 下的 `session*.jsonl` 和 `.zstd` 压缩日志。
+15. OpenClaw — `~/.openclaw/agents/*/` 下的 `sessions/` JSONL 和 `agent/openclaw-agent.sqlite` 用量表。
+16. Pi — `~/.pi/agent/sessions/`。
+17. Hermes Agent — `~/.hermes/state.db` 和 `profiles/*/state.db`。
+18. Qoder — `~/.qoder/projects/` 与 `~/.qoder-cn/projects/`。
+19. CodeBuddy — `~/.codebuddy/projects/`。
+20. WorkBuddy — `~/.workbuddy/projects/` 与 `~/.workbuddy-ai/projects/`。
 
-缺目录、坏 JSONL、锁住的数据库都不会让 CLI 崩掉。
+</details>
+
+### DeepSeek 和 Kimi 记在哪？
+
+第 4 页点「模型用量」，每个模型下方会列出记录用量的 Agent。举个例子，在同一场 OpenCode 会话里先用 DeepSeek，再切到 Kimi。对这组模拟日志运行 `node dist/cli.js --diagnose --year 2026`，会看到这几行。
+
+```text
+OpenCode · 2026-03-02 → 2026-03-02 · 1 次会话 · 10000 Tokens
+  DeepSeek V3  6000
+  Kimi K2.5  3000
+  未标明模型 / unattributed  1000
+```
+
+这一场归 OpenCode，两个模型各记自己的用量。剩下 1,000 Token 计入合计和占比分母，单列为「未标明模型」。模型入榜需要明确的模型名和正数用量。代理只记录别名时，小票显示该别名。
+
+如果上半年的记录缺失，先核对 `--diagnose` 输出的起止日期。只有提问历史的会话仍会计入会话数和作息。旧版 Kimi 只留下用量时，可以在 Kimi Code 的合计里找到。覆盖范围取决于本机留存的日志，已清理或只保存在云端的对话无法从本地恢复。
 
 ## 隐私
 
-- 不联网，不上传，不埋点。
-- H5 和海报只出现汇总数字、Agent / 模型名、人设和覆盖日期。
-- 不输出代码片段、文件路径、项目名、提示词原文或密钥。
-- 「谢谢 / 报错」只保留次数。
-- `--lan` 只在你主动打开时监听局域网，并且必须带本次生成的 token。手机和电脑必须在同一个 Wi-Fi / 局域网。
-
-Claude Code 默认大约只保留 30 天会话。覆盖区间以本机还在的记录为准。
+- 扫描、统计、生成小票和二维码都在本机完成，零上传、零遥测。
+- 小票和海报展示汇总数字、日期、Agent、模型和称号。代码、文件路径、项目名、提示词原文和密钥留在本机。客气词和较真词只保留次数。
+- 默认只监听本机。`--lan` 或 `--lan-ip` 开启局域网查看，退出终端服务后链接随即失效。
 
 ## 开发
 
-需要 Node.js 20+。SQLite 使用 Node 内置 `node:sqlite`，没有原生编译步骤。
+CLI 支持 Node.js 20+。完整扫描和测试建议使用 Node.js 22.15+ 或 24+。缺少内置 SQLite 或 Zstandard 支持时，CLI 会尝试本机的 `sqlite3` 和 `zstd` 命令。读取部分数据库或压缩记录失败时，终端会标出受影响的 Agent。
 
 ```bash
-npm install
+npm ci
 npm test
-node dist/cli.js --demo --no-open
 npm start
 ```
 
-`npm start` 会在 `PORT` 或 `3000` 上提供示例 H5，方便在线预览。它只展示示例数据，不读取服务器上的真实日志。
+`npm start` 在 `PORT` 指定的端口（默认 `3000`）提供示例预览，只使用内置数据。运行 `npm pack` 可生成本地安装包。
 
 ## License
 
-MIT。内置二维码库 `qrcode-generator` 同为 MIT，见 `vendor/LICENSE.qrcode-generator`。
+[MIT](./LICENSE) · 内置二维码库 [qrcode-generator](./vendor/LICENSE.qrcode-generator) 同样采用 MIT 许可。
 
-如果这张小票有用，欢迎 Star： [github.com/velist/coding-wrapped](https://github.com/velist/coding-wrapped) ⭐
+谢谢惠顾，明年再对账。喜欢这张小票，欢迎给 [Coding Wrapped 点个 Star](https://github.com/velist/coding-wrapped)。

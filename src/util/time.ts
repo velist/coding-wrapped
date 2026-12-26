@@ -1,5 +1,7 @@
 export function parseTime(value: unknown): number | null {
   if (typeof value === "number" && Number.isFinite(value)) {
+    if (value > 1e17) return Math.floor(value / 1e6);
+    if (value > 1e14) return Math.floor(value / 1e3);
     if (value > 1e12) return value;
     if (value > 1e9) return value * 1000;
     return null;

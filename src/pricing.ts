@@ -1,3 +1,5 @@
+import { looksSensitive } from "./privacy.js";
+
 export interface ModelPrice {
   match: RegExp;
   input: number;
@@ -51,22 +53,13 @@ export function estimateCostUsd(
 }
 
 export function prettyModel(model: string): string {
-  const raw = model.trim();
-  if (!raw) return "Unknown";
-  const map: [RegExp, string][] = [
-    [/claude-opus-4-5|opus-4\.5/i, "Claude Opus 4.5"],
-    [/claude-sonnet-4-5|sonnet-4\.5/i, "Claude Sonnet 4.5"],
-    [/claude-haiku/i, "Claude Haiku"],
-    [/gpt-5\.6-sol/i, "GPT-5.6 Sol"],
-    [/gpt-5\.5/i, "GPT-5.5"],
-    [/gpt-5\.4/i, "GPT-5.4"],
-    [/gemini-3/i, "Gemini 3"],
-    [/gemini-2\.5-pro/i, "Gemini 2.5 Pro"],
-    [/kimi-k2/i, "Kimi K2"],
-    [/qwen/i, raw],
-  ];
-  for (const [re, label] of map) {
-    if (re.test(raw)) return label;
-  }
-  return raw.replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  // Accept a model id (optionally provider-qualified), never arbitrary transcript text.
+  if (looksSensitive(model) || !/^(?:[\w.-]+\/){0,3}[\p{L}\d][\p{L}\d ._:+()\[\]-]{0,95}$/u.test(model.trim())) return "";
+  const id = model.trim().split("/").pop()!.trim();
+  if (/^(?:unknown(?:[-_ ]model)?|none|null|undefined|auto(?:matic)?|default|synthetic|cursor|agent-loop|subagent|orchestrator_mode|model_placeholder_.*)$/i.test(id)) return "";
+  // Format only exact variants. Prefix matches would merge K2.5 into K2, or Flash into Pro.
+  const label = id.replace(/^(claude-(?:opus|sonnet|haiku)-\d+)-(\d)(?=-|$)/i, "$1.$2")
+    .replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  return label.replace(/^deepseek\b/i, "DeepSeek").replace(/^gpt /i, "GPT-")
+    .replace(/^kimi\b/i, "Kimi").replace(/^qwen/i, "Qwen").replace(/^glm /i, "GLM-");
 }

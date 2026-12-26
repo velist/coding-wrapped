@@ -28,7 +28,8 @@ export function startServer(
 ): Promise<LocalServer> {
   const host = options.host ?? "127.0.0.1";
   const token = options.token ?? null;
-  const html = renderHtml(report, options);
+  const html = renderHtml(report, { hosted: options.hosted });
+  const desktop = token && options.lanAddresses?.length ? renderHtml(report, options) : html;
   const server = http.createServer((req, res) => {
     const url = req.url || "/";
     if (token && requestToken(url) !== token) {
@@ -36,7 +37,7 @@ export function startServer(
         "content-type": "text/plain; charset=utf-8",
         "cache-control": "no-store",
       });
-      res.end("需要扫码打开 / Scan the QR code to open this receipt.");
+      res.end("请用系统相机扫描电脑上本次运行的「手机查看」二维码，或复制包含 ?token= 的完整 LAN 链接。\nScan the current phone QR or copy the full LAN URL including ?token=.");
       return;
     }
     if (url === "/" || url.startsWith("/?")) {
@@ -44,8 +45,9 @@ export function startServer(
         "content-type": "text/html; charset=utf-8",
         "cache-control": "no-store",
         "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
       });
-      res.end(html);
+      res.end(req.socket.remoteAddress === "127.0.0.1" ? desktop : html);
       return;
     }
     res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
