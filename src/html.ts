@@ -7,6 +7,7 @@ import { assertReportPrivacy } from "./privacy.js";
 export interface HtmlOptions {
   hosted?: boolean;
   lanAddresses?: string[];
+  phoneView?: boolean;
 }
 
 function findFile(rel: string): string {
@@ -53,11 +54,15 @@ export function renderHtml(report: WrappedReport, options: HtmlOptions = {}): st
 <meta name="description" content="${report.year} Coding Agent year-end receipt. Preview the demo, then generate your own receipt locally.">
 ${preview}<style>${css}</style>
 </head>
-<body>
+<body${options.phoneView ? ' data-phone-view' : ''}>
 <div class="desk">
   <div class="stage" id="stage">
     <div class="viewport" id="viewport">
-      <div class="track" id="track"></div>
+      <div class="track" id="track">${options.phoneView ? `<div class="page loading">
+        <strong>正在打印小票… / Printing your receipt…</strong>
+        <p>如果微信里一直打不开，请用手机相机重新扫码，在系统浏览器打开。</p>
+        <p>If WeChat stalls, scan again with your camera and open in a browser.</p>
+      </div>` : ""}</div>
     </div>
     <div class="nav">
       <button type="button" id="prev" aria-label="Previous">‹</button>

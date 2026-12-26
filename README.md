@@ -100,13 +100,13 @@ npx @velist/coding-wrapped --lan
 只在电脑上看，运行 `npx @velist/coding-wrapped` 即可。
 
 <details>
-<summary>下载 1.1.0 安装包，离线运行</summary>
+<summary>下载 1.1.1 安装包，离线运行</summary>
 
-在联网的电脑上运行 `npm pack @velist/coding-wrapped@1.1.0`。把生成的 `.tgz` 传到装有 Node.js 的电脑，在文件所在目录运行下面两行。
+在联网的电脑上运行 `npm pack @velist/coding-wrapped@1.1.1`。把生成的 `.tgz` 传到装有 Node.js 的电脑，在文件所在目录运行下面两行。
 
 ```bash
-npx --offline --yes ./velist-coding-wrapped-1.1.0.tgz --diagnose
-npx --offline --yes ./velist-coding-wrapped-1.1.0.tgz --lan
+npx --offline --yes ./velist-coding-wrapped-1.1.1.tgz --diagnose
+npx --offline --yes ./velist-coding-wrapped-1.1.1.tgz --lan
 ```
 
 </details>
@@ -117,9 +117,23 @@ npx --offline --yes ./velist-coding-wrapped-1.1.0.tgz --lan
 > **看自己的小票**，扫 `--lan` 在终端或电脑小票首页「用手机看我的小票」里生成的二维码。持有链接的人可以在同一局域网内查看本次小票。<br>
 > **发给朋友**，用第 8 页导出的海报。海报上的二维码会打开 GitHub 仓库。
 
-1. 手机和电脑连同一 Wi-Fi，保持终端运行，用手机相机扫码。每次重启服务后都要重新扫码。
-2. 电脑有多张网卡时，在小票里切换到 Wi-Fi 地址，或运行 `npx @velist/coding-wrapped --lan-ip 192.168.1.8`，把示例 IP 换成电脑的局域网 IPv4。手动打开链接时请复制完整地址，包含 `?token=…`。
-3. 连接超时可检查手机浏览器的本地网络权限、电脑防火墙对 Node.js 的入站许可、VPN 和访客 Wi-Fi 隔离。也可以用 `npx @velist/coding-wrapped --out wrapped.html` 导出单文件，传到手机用浏览器打开。
+1. 手机和电脑连同一 Wi-Fi，或让电脑连手机热点。保持终端运行。
+2. **用系统相机或 Google 扫码，在浏览器打开。** 如果微信一直转圈，直接换系统相机重新扫。Chrome 询问「要连接到附近的设备吗？」时，点「继续」并允许访问本地网络。
+3. 切换网络后等几秒，电脑弹窗和终端会自动更新二维码。请扫最新的码。重启服务也要重新扫码。
+
+<details>
+<summary>手机没打开？看电脑扫码弹窗里的连接状态</summary>
+
+| 电脑显示 | 可以怎么做 |
+| --- | --- |
+| 等待手机连接 | 电脑还没收到请求。检查手机浏览器的本地网络权限、VPN 路由、访客网络隔离和电脑防火墙对 Node.js 的入站许可。 |
+| 链接不完整或过期 | 重新扫码，或复制包含 `?token=…` 的完整链接到浏览器。 |
+| 小票已发送，等待手机打开 | 电脑已发出页面，尚未收到首屏确认。如果手机仍然空白，请用系统浏览器重试。 |
+| 手机已打开小票 | 手机浏览器已显示首屏并向电脑确认。 |
+
+多张网卡时，在弹窗里选电脑的 Wi-Fi 地址，或运行 `npx @velist/coding-wrapped --lan-ip 192.168.1.8`，改用电脑实际的局域网 IPv4。网络不允许设备互访时，可以运行 `npx @velist/coding-wrapped --out wrapped.html`，把导出的单文件传到手机用浏览器打开。
+
+</details>
 
 ### 常用参数
 
@@ -184,6 +198,7 @@ OpenCode · 2026-03-02 → 2026-03-02 · 1 次会话 · 10000 Tokens
 - 扫描、统计、生成小票和二维码都在本机完成，零上传、零遥测。
 - 小票和海报展示汇总数字、日期、Agent、模型和称号。代码、文件路径、项目名、提示词原文和密钥留在本机。客气词和较真词只保留次数。
 - 默认只监听本机。`--lan` 或 `--lan-ip` 开启局域网查看，退出终端服务后链接随即失效。
+- 手机打开首屏后，只向这台电脑发一个空请求确认。连接状态仅保留在本次服务的内存中。
 
 ## 开发
 

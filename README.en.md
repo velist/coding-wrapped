@@ -100,13 +100,13 @@ npx @velist/coding-wrapped --lan
 For a preview on this computer only, run `npx @velist/coding-wrapped`.
 
 <details>
-<summary>Download 1.1.0 and run offline</summary>
+<summary>Download 1.1.1 and run offline</summary>
 
-Run `npm pack @velist/coding-wrapped@1.1.0` on a connected computer. Transfer the `.tgz` file to a computer with Node.js installed, then run these commands in the same folder.
+Run `npm pack @velist/coding-wrapped@1.1.1` on a connected computer. Transfer the `.tgz` file to a computer with Node.js installed, then run these commands in the same folder.
 
 ```bash
-npx --offline --yes ./velist-coding-wrapped-1.1.0.tgz --diagnose
-npx --offline --yes ./velist-coding-wrapped-1.1.0.tgz --lan
+npx --offline --yes ./velist-coding-wrapped-1.1.1.tgz --diagnose
+npx --offline --yes ./velist-coding-wrapped-1.1.1.tgz --lan
 ```
 
 </details>
@@ -117,9 +117,23 @@ npx --offline --yes ./velist-coding-wrapped-1.1.0.tgz --lan
 > **For your own receipt**, scan the QR from `--lan` in the terminal or under **View on phone** on the cover. Anyone on your local network with that link can see this receipt while the server is running.<br>
 > **For friends**, share the poster from page 8. Its QR opens this GitHub repository.
 
-1. Keep the terminal open and connect both devices to the same Wi-Fi. Use the phone camera to scan the code. Scan again after each restart.
-2. With multiple network interfaces, choose the computer's Wi-Fi address on the receipt or run `npx @velist/coding-wrapped --lan-ip 192.168.1.8` with its local IPv4 address. If you copy the link manually, include the entire `?token=…` suffix.
-3. For timeouts, check the browser's local network permission, the firewall's inbound rule for Node.js, VPN routing and guest Wi-Fi isolation. You can also run `npx @velist/coding-wrapped --out wrapped.html` and transfer the single file to your phone to open in a browser.
+1. Use the same Wi-Fi or connect your computer to your phone’s hotspot. Keep the terminal open.
+2. **Scan with the phone camera or Google Lens and open in your browser.** If WeChat stalls, scan again with the camera. In Chrome, tap **Continue** and allow **Nearby devices** or **Local network** access when prompted.
+3. After switching networks, give the terminal and desktop QR a few seconds to update. Scan the newest code after a network change or a server restart.
+
+<details>
+<summary>Still waiting? Check the status in the desktop QR dialog</summary>
+
+| Status | What to do |
+| --- | --- |
+| Waiting for your phone | No request has arrived. Check local network permissions, VPN routing, guest Wi-Fi isolation and your firewall’s inbound rule for Node.js. |
+| Link incomplete or expired | Rescan or copy the full link including `?token=…` into your browser. |
+| Sent. Waiting for the receipt to open | The computer sent the page and is waiting for confirmation. If the screen is blank, try your phone’s default browser. |
+| Receipt opened on your phone | The browser has confirmed the first screen is ready. |
+
+With multiple interfaces, choose the computer’s Wi-Fi address in the dialog or run `npx @velist/coding-wrapped --lan-ip 192.168.1.8` with its actual local IPv4 address. If your network blocks device-to-device traffic, run `npx @velist/coding-wrapped --out wrapped.html` and transfer the file to your phone to open in a browser.
+
+</details>
 
 ### Flags
 
@@ -184,6 +198,7 @@ If part of the year is missing, check the coverage dates in `--diagnose`. Prompt
 - Scanning, counting, rendering and QR generation run locally with no uploads or telemetry.
 - The receipt and poster show totals, dates, agents, models and titles. Code, paths, project names, raw prompts and secrets stay on your computer. Only counts are kept for polite and fix phrases.
 - The server listens on localhost by default. The `--lan` and `--lan-ip` flags enable network access for the current run. Stopping the server ends access.
+- When the first screen opens, the phone sends an empty confirmation request to your computer. Connection status stays in memory for this run.
 
 ## Development
 

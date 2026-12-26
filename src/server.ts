@@ -1,16 +1,21 @@
 import http from "node:http";
+import { gzipSync } from "node:zlib";
 import { renderHtml, type HtmlOptions } from "./html.js";
 import type { WrappedReport } from "./types.js";
 
 export interface LocalServer {
   url: string;
   port: number;
+  setLanAddresses(addresses: string[]): void;
   close(): Promise<void>;
 }
+
+type LanResult = "sent" | "opened" | "denied";
 
 export interface ServerOptions extends HtmlOptions {
   host?: string;
   token?: string | null;
+  onLanRequest?: (result: LanResult) => void;
 }
 
 function requestToken(reqUrl: string): string | null {
@@ -28,26 +33,67 @@ export function startServer(
 ): Promise<LocalServer> {
   const host = options.host ?? "127.0.0.1";
   const token = options.token ?? null;
-  const html = renderHtml(report, { hosted: options.hosted });
-  const desktop = token && options.lanAddresses?.length ? renderHtml(report, options) : html;
+  const html = Buffer.from(renderHtml(report, { hosted: options.hosted, phoneView: !!token }));
+  const compressed = token ? gzipSync(html) : null;
+  let desktop: Buffer | undefined;
+  let addresses = options.lanAddresses ?? [];
+  let lastRequest: { address: string; result: LanResult } | null = null;
   const server = http.createServer((req, res) => {
     const url = req.url || "/";
-    if (token && requestToken(url) !== token) {
+    const path = url.split("?", 1)[0];
+    const local = req.socket.remoteAddress === "127.0.0.1";
+    const address = req.socket.localAddress;
+    const denied = token && requestToken(url) !== token;
+    function record(result: LanResult) {
+      // Never count a preview on this computer as a successful phone scan.
+      if (!token || local || !address || address === req.socket.remoteAddress || !addresses.includes(address)) return;
+      lastRequest = { address, result };
+      options.onLanRequest?.(result);
+    }
+    if (token && path === "/" && req.method === "GET") {
+      res.once("finish", () => record(denied ? "denied" : "sent"));
+    }
+    if (denied) {
       res.writeHead(401, {
         "content-type": "text/plain; charset=utf-8",
         "cache-control": "no-store",
       });
-      res.end("请用系统相机扫描电脑上本次运行的「手机查看」二维码，或复制包含 ?token= 的完整 LAN 链接。\nScan the current phone QR or copy the full LAN URL including ?token=.");
+      res.end("已连到电脑，但链接不完整或已过期。请重新扫描电脑上「用手机看我的小票」里的二维码，或复制包含 ?token= 的完整 LAN 链接。\nConnected, but this link is incomplete or expired. Scan the current phone QR or copy the full LAN URL including ?token=.");
       return;
     }
-    if (url === "/" || url.startsWith("/?")) {
+    if (token && local && path === "/lan-status") {
+      res.writeHead(200, {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+      });
+      res.end(JSON.stringify({ addresses, lastRequest }));
+      return;
+    }
+    if (token && !local && path === "/lan-ready" && req.method === "POST") {
+      record("opened");
+      res.writeHead(204, { "cache-control": "no-store" });
+      res.end();
+      return;
+    }
+    if (path === "/") {
+      let body: Buffer = html;
+      if (local && token) {
+        desktop ??= Buffer.from(renderHtml(report, { hosted: options.hosted, lanAddresses: addresses }));
+        body = desktop;
+      } else if (compressed && /(?:^|,)\s*gzip\s*(?:,|$)/i.test(req.headers["accept-encoding"] ?? "")) {
+        body = compressed;
+        res.setHeader("content-encoding", "gzip");
+      }
       res.writeHead(200, {
         "content-type": "text/html; charset=utf-8",
+        "content-length": body.length,
+        "vary": "Accept-Encoding",
         "cache-control": "no-store",
         "x-content-type-options": "nosniff",
         "referrer-policy": "no-referrer",
       });
-      res.end(req.socket.remoteAddress === "127.0.0.1" ? desktop : html);
+      res.end(body);
       return;
     }
     res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
@@ -66,6 +112,11 @@ export function startServer(
       resolve({
         url: `http://${shownHost}:${address.port}/`,
         port: address.port,
+        setLanAddresses(next) {
+          addresses = next;
+          lastRequest = null;
+          desktop = undefined;
+        },
         close: () =>
           new Promise((done, fail) => {
             server.close((err) => (err ? fail(err) : done()));

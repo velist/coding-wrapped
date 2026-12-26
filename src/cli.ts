@@ -6,7 +6,7 @@ import path from "node:path";
 import { scanAll } from "./adapters/index.js";
 import { demoReport } from "./demo.js";
 import { renderHtml } from "./html.js";
-import { lanAddresses, makeAccessToken, renderTerminalQr } from "./lan.js";
+import { lanAddresses, makeAccessToken, renderTerminalQr, watchLanAddresses } from "./lan.js";
 import { startServer } from "./server.js";
 import { buildReport } from "./stats.js";
 import type { AdapterScan, WrappedReport } from "./types.js";
@@ -66,13 +66,13 @@ function helpText(): string {
 Usage:
   npx @velist/coding-wrapped [options]
   npx @velist/coding-wrapped --diagnose
-  npx @velist/coding-wrapped --lan   (same Wi-Fi / LAN required)
+  npx @velist/coding-wrapped --lan   (same Wi-Fi or phone hotspot)
   npx @velist/coding-wrapped --demo
 
 Options:
   --demo           Load sample 2026 data (示例数据 / DEMO DATA)
   --diagnose       Print local coverage and token counts by agent and model, then exit
-  --lan            Show a phone QR in the terminal and desktop H5 (same Wi-Fi / LAN)
+  --lan            Show a phone QR that updates when the computer switches networks
   --lan-ip <IPv4>  Prefer this computer's Wi-Fi address for the QR (implies --lan)
   --year <yyyy>    Year to scan (default: 2026)
   --port <n>       Port (default: ephemeral). Localhost unless --lan
@@ -140,6 +140,22 @@ function printStar() {
   console.log(`  喜欢的话去 GitHub 点个 Star ⭐  ${STAR_URL}`);
 }
 
+function printPhoneQr(addresses: string[], port: number, token: string) {
+  if (!addresses.length) {
+    console.log("  等待电脑连接 Wi-Fi 或手机热点，获取地址后会自动显示二维码。");
+    console.log("  Waiting for Wi-Fi or a hotspot. The QR will appear automatically.");
+    return;
+  }
+  const urls = addresses.map((ip) => `http://${ip}:${port}/?token=${token}`);
+  urls.forEach((link, i) => console.log(`  ${i ? "备用" : "手机"} LAN ${link}`));
+  console.log(renderTerminalQr(urls[0]));
+  console.log("  同一 Wi-Fi 或电脑连手机热点。保持终端运行，换网后扫最新二维码。");
+  console.log("  推荐系统相机或 Google 扫码。微信一直转圈时，请换相机重新扫，在浏览器打开。");
+  console.log("  若询问「附近的设备」或「本地网络」，点「继续」并允许。");
+  console.log("  Phone: use the camera or Google Lens on the same Wi-Fi or hotspot. Allow local network access.");
+  console.log("  If WeChat stalls, rescan with the camera. Keep this terminal open and rescan after switching networks.");
+}
+
 function openBrowser(url: string) {
   const platform = process.platform;
   const command = platform === "darwin" ? "open" : platform === "win32" ? "cmd" : "xdg-open";
@@ -160,7 +176,6 @@ async function main() {
     return;
   }
 
-  const addresses = args.lan && !args.out && !args.diagnose ? lanAddresses(args.lanIp) : [];
   const env = args.home === os.homedir() ? process.env : {};
   const scans = args.demo ? [] : scanAll({ home: args.home, year: args.year, env });
   const report = args.demo
@@ -178,22 +193,30 @@ async function main() {
     return;
   }
 
-  const token = addresses.length ? makeAccessToken() : null;
+  // The computer may have finished joining a hotspot while we were scanning logs.
+  const addresses = args.lan ? lanAddresses(args.lanIp) : [];
+  const token = args.lan ? makeAccessToken() : null;
   const server = await startServer(report, args.port, {
     host: token ? "0.0.0.0" : "127.0.0.1", token, lanAddresses: addresses,
+    onLanRequest(result) {
+      const messages = {
+        sent: "已向局域网设备发送小票。 / Receipt sent to a LAN device.",
+        opened: "手机已打开小票。 / Receipt opened on the other device.",
+        denied: "链接不完整或已失效，请重新扫码。 / Invalid link. Scan again.",
+      };
+      console.log("  " + messages[result]);
+    },
   });
   const url = token ? server.url + "?token=" + token : server.url;
   console.log(`  电脑 H5  ${url}`);
+  let stopWatching: (() => void) | undefined;
   if (token) {
-    const urls = addresses.map((ip) => `http://${ip}:${server.port}/?token=${token}`);
-    urls.forEach((link, i) => console.log(`  ${i ? "备用" : "手机"} LAN ${link}`));
-    console.log(renderTerminalQr(urls[0]));
-    console.log("  手机查看 · 保持终端运行，用系统相机扫码，或在浏览器打开完整 LAN 链接。");
-    console.log("  连接同一 Wi-Fi，电脑页面可切换地址。超时请检查防火墙、VPN 和访客网络隔离。");
-    console.log("  Phone: same Wi-Fi, keep this terminal open. Scan or open the full LAN URL with its token.");
-  } else if (args.lan) {
-    console.log("  未找到可用的内网 IPv4。连接 Wi-Fi 后重试，或用 --lan-ip 指定电脑网卡地址。");
-    console.log("  Local preview only. Use --lan-ip with a local interface or --out wrapped.html for offline viewing.");
+    printPhoneQr(addresses, server.port, token);
+    stopWatching = watchLanAddresses(args.lanIp, addresses, (next) => {
+      server.setLanAddresses(next);
+      console.log("\n  网络地址已变化，旧地址可能已失效。 / Network address changed.");
+      printPhoneQr(next, server.port, token);
+    });
   } else {
     console.log("  手机同 Wi-Fi 查看请加 --lan 参数 / Run with --lan for a phone QR.");
   }
@@ -201,6 +224,7 @@ async function main() {
   if (args.open) openBrowser(url);
 
   const shutdown = () => {
+    stopWatching?.();
     server.close().finally(() => process.exit(0));
   };
   process.on("SIGINT", shutdown);

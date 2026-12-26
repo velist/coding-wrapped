@@ -11,7 +11,7 @@ const VIRTUAL = /^(?:utun|tun|tap|wg|ppp|awdl|llw|bridge|br-|veth|vnet|vmnet|vbo
 const WIFI = /^(?:wi-?fi|wlan|wl[a-z]|en0$|无线)/i;
 const PRIVATE = /^(?:192\.168\.|10\.|172\.(?:1[6-9]|2\d|3[01])\.)/;
 
-export function lanAddresses(preferred?: string, nets: Interfaces = os.networkInterfaces()): string[] {
+function collectAddresses(preferred: string | undefined, nets: Interfaces): string[] {
   const candidates = new Map<string, number>();
   for (const [name, list] of Object.entries(nets)) {
     for (const net of list ?? []) {
@@ -26,10 +26,41 @@ export function lanAddresses(preferred?: string, nets: Interfaces = os.networkIn
       }
     }
   }
-  if (preferred && !candidates.has(preferred)) {
+  return [...candidates.keys()].sort((a, b) => candidates.get(a)! - candidates.get(b)!);
+}
+
+function readInterfaces(): Interfaces {
+  try {
+    return os.networkInterfaces();
+  } catch {
+    // An interface may vanish while the OS is enumerating it during a handoff.
+    return {};
+  }
+}
+
+export function lanAddresses(preferred?: string, nets: Interfaces = readInterfaces()): string[] {
+  const addresses = collectAddresses(preferred, nets);
+  if (preferred && !addresses.includes(preferred)) {
     throw new Error("--lan-ip 需要填写这台电脑的网卡 IPv4 地址。Use this computer's LAN IPv4 address.");
   }
-  return [...candidates.keys()].sort((a, b) => candidates.get(a)! - candidates.get(b)!);
+  return addresses;
+}
+
+/** A pinned address can disappear during a Wi-Fi handoff, then come back. */
+export function watchLanAddresses(
+  preferred: string | undefined,
+  initial: string[],
+  onChange: (addresses: string[]) => void,
+): () => void {
+  let current = initial;
+  const timer = setInterval(() => {
+    const next = collectAddresses(preferred, readInterfaces());
+    if (next.length === current.length && next.every((ip, i) => ip === current[i])) return;
+    current = next;
+    onChange(next);
+  }, 2000);
+  timer.unref();
+  return () => clearInterval(timer);
 }
 
 export function lanIPv4(): string | null {

@@ -9,7 +9,8 @@
   try {
     if (localStorage.getItem("coding-wrapped-lang") === "en") state.lang = "en";
   } catch { /* Private browsers can disable storage. */ }
-  const addresses = window.__LAN__ || [];
+  const phoneEnabled = !window.__HOSTED__ && location.hostname === "127.0.0.1" &&
+    new URLSearchParams(location.search).has("token");
 
   const totals = REPORT.totals;
   const night = REPORT.latestNight;
@@ -24,10 +25,16 @@
       start: "开始打印",
       privacy: "本机生成 · 原始日志留在电脑上",
       phone: "用手机看我的小票",
-      phoneTip: "手机和电脑连同一个 Wi-Fi，用相机扫码。电脑终端别关，关了小票就收摊。",
-      privateQr: "局域网专用 · 扫码查看本次小票",
+      phoneTip: "同一 Wi-Fi，或电脑连手机热点。推荐用系统相机或 Google 扫码，在浏览器打开。",
+      phoneWaiting: "等待手机连接",
+      phoneSent: "小票已发送，等待手机打开",
+      phoneOpened: "手机已打开小票",
+      phoneDenied: "链接不完整或过期，请重新扫码",
+      phoneOffline: "等待电脑连接 Wi-Fi 或热点",
+      phoneStopped: "连不上本机服务，请检查终端是否在运行",
       changeIp: "选择电脑的 Wi-Fi 地址",
-      phoneHelp: "打不开？试试其他地址，或把完整链接复制到浏览器。请检查 VPN、防火墙和访客网络隔离。",
+      phoneHelp: "微信一直转圈？换系统相机重新扫。遇到「附近的设备」或「本地网络」提示，点「继续」并允许。",
+      phoneKeep: "终端别关 · 换网后扫新码 · 请勿转发",
       close: "关闭",
       empty: REPORT.year + " 年的小票还是空白。<br>命令后加 <span class='mono'>--diagnose</span>，看看哪路日志没读到。",
       lead: REPORT.year + " 合计",
@@ -103,10 +110,16 @@
       start: "Print my receipt",
       privacy: "Generated locally · raw logs stay on your computer",
       phone: "View on phone",
-      phoneTip: "Use your phone camera on the same Wi-Fi. Keep the terminal running.",
-      privateQr: "Local network · View this receipt",
+      phoneTip: "Use the same Wi-Fi or connect your computer to your phone’s hotspot. Scan with the camera or Google Lens.",
+      phoneWaiting: "Waiting for your phone",
+      phoneSent: "Sent. Waiting for the receipt to open",
+      phoneOpened: "Receipt opened on your phone",
+      phoneDenied: "Link incomplete or expired. Scan again.",
+      phoneOffline: "Waiting for Wi-Fi or a hotspot",
+      phoneStopped: "Cannot reach the server. Check your terminal.",
       changeIp: "Computer’s Wi-Fi address",
-      phoneHelp: "Try another address or open the full link in your browser. Check VPN, firewall and guest network isolation.",
+      phoneHelp: "WeChat stuck loading? Rescan with your camera. Allow Nearby devices or Local network access when prompted.",
+      phoneKeep: "Keep the terminal open. Rescan after a network change. Keep this link private.",
       close: "Close",
       empty: "No local sessions found for " + REPORT.year + ".<br>Run with <span class='mono'>--diagnose</span> to check each source.",
       lead: REPORT.year + " total",
@@ -261,7 +274,7 @@
       "</div>" +
       '<div class="meta-strip"><div class="meta-row"><span>' + c.serial + " " + serialCode() + "</span><span>" + c.agentsN(count) + '</span></div><div class="barcode">' + barcodeHtml() + "</div></div>" +
       '<div class="cover-actions"><button class="cta" type="button" data-start>' + c.start + "</button>" +
-      (addresses.length ? '<button class="cta phone" type="button" data-phone>' + c.phone + "</button>" : "") +
+      (phoneEnabled ? '<button class="cta phone" type="button" data-phone>' + c.phone + "</button>" : "") +
       "</div>"
     );
   }
@@ -561,24 +574,69 @@
     dialog.className = "phone-card";
     dialog.setAttribute("aria-label", c.phone);
     dialog.innerHTML = '<form method="dialog"><h2>' + c.phone + '</h2><button aria-label="' + c.close +
-      '">×</button></form><p>' + c.phoneTip + '</p><div class="phone-qr"></div><strong>' + c.privateQr + '</strong>' +
-      '<label>' + c.changeIp + '<select></select></label><a class="mono"></a><p>' + c.phoneHelp + "</p>";
+      '">×</button></form><p>' + c.phoneTip + '</p><div class="phone-qr" hidden></div><strong role="status"></strong>' +
+      '<label hidden>' + c.changeIp + '<select></select></label><a class="mono" hidden></a><p>' + c.phoneHelp +
+      '</p><p class="phone-keep">' + c.phoneKeep + "</p>";
     const select = dialog.querySelector("select");
     const link = dialog.querySelector("a");
-    for (const ip of addresses) select.add(new Option(ip, ip));
-    if (addresses.length === 1) select.parentElement.hidden = true;
+    const qr = dialog.querySelector(".phone-qr");
+    const status = dialog.querySelector("strong");
+    const endpoint = new URL("/lan-status", location.href);
+    endpoint.search = location.search;
+    const messages = { sent: c.phoneSent, opened: c.phoneOpened, denied: c.phoneDenied };
+    let chosenIp;
+    let lastRequest;
+    let timer;
+
     function update() {
+      const ip = select.value;
+      qr.hidden = link.hidden = !ip;
+      if (!ip) {
+        link.removeAttribute("href");
+        qr.replaceChildren();
+        status.textContent = c.phoneOffline;
+        return;
+      }
       const url = new URL(location.href);
-      url.hostname = select.value;
-      link.href = url.href;
-      link.textContent = url.href;
-      dialog.querySelector(".phone-qr").innerHTML = qrSvg(url.href);
+      url.hostname = ip;
+      if (link.href !== url.href) {
+        link.href = link.textContent = url.href;
+        qr.innerHTML = qrSvg(url.href);
+      }
+      const message = lastRequest && lastRequest.address === ip ? messages[lastRequest.result] : c.phoneWaiting;
+      if (status.textContent !== message) status.textContent = message;
     }
-    select.addEventListener("change", update);
-    dialog.addEventListener("close", () => dialog.remove());
-    update();
+
+    async function refresh() {
+      try {
+        const response = await fetch(endpoint, { cache: "no-store" });
+        if (!response.ok) throw new Error("LAN service unavailable");
+        const data = await response.json();
+        const ips = data.addresses;
+        if (ips.length !== select.length || ips.some((ip, i) => select.options[i].value !== ip)) {
+          select.replaceChildren(...ips.map((ip) => new Option(ip, ip)));
+          select.value = ips.includes(chosenIp) ? chosenIp : ips[0] || "";
+        }
+        select.parentElement.hidden = ips.length < 2;
+        lastRequest = data.lastRequest;
+        update();
+      } catch {
+        qr.hidden = link.hidden = select.parentElement.hidden = true;
+        status.textContent = c.phoneStopped;
+      }
+      if (dialog.open) timer = setTimeout(refresh, 1500);
+    }
+    select.addEventListener("change", () => {
+      chosenIp = select.value;
+      update();
+    });
+    dialog.addEventListener("close", () => {
+      clearTimeout(timer);
+      dialog.remove();
+    });
     document.body.append(dialog);
     dialog.showModal();
+    refresh();
   }
 
   function toggleLang() {
@@ -835,4 +893,10 @@
 
   window.addEventListener("resize", () => document.querySelectorAll("[data-receipt]").forEach(clipReceipt));
   render();
+  // Only the live LAN view acknowledges its first paint, with an empty request to the same computer.
+  if (document.body.hasAttribute("data-phone-view") && location.protocol === "http:" && location.search) {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      fetch("/lan-ready" + location.search, { method: "POST", cache: "no-store" }).catch(() => {});
+    }));
+  }
 })();
