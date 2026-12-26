@@ -83,7 +83,7 @@ Usage, model mix and working habits determine the stamps and order note. The sam
 
 ## Which title did you earn?
 
-The receipt awards **one title** and up to **two runners-up**. These examples come from three different sets of sample records.
+Are you a **Late-Night Regular** or a **Send-It-Back specialist**? The receipt awards **one title** and up to **two runners-up**. These examples come from three different sets of sample records.
 
 | Title | On the receipt |
 | --- | --- |
