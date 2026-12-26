@@ -22,6 +22,8 @@ npx @velist/coding-wrapped
 
 在电脑终端运行，生成自己的小票。首次运行时，npx 会从 [npm](https://www.npmjs.com/package/@velist/coding-wrapped) 下载工具。建议使用 Node.js 22.15+ 或 24+。
 
+默认会合并本机 Agent 日志、Magpie `~/.config/magpie/usage.jsonl` 和 CC Switch `~/.cc-switch/cc-switch.db`。同一会话有多份记录时，优先保留能读到提问内容的原生日志，外部记录只补齐原生日志没有 Token 的会话。需要单独核对某一份账本时，可以使用 `--source native`、`--source magpie` 或 `--source cc-switch`。
+
 ## 打印出来长这样
 
 <p align="center">
@@ -113,6 +115,8 @@ npx @velist/coding-wrapped --diagnose
 npx @velist/coding-wrapped --lan
 ```
 
+`--diagnose` 会把 Magpie 和 CC Switch 作为独立来源列出来，方便检查是否读到了正确的 Agent、会话和实际服务模型。模型偏好使用 Magpie 的 `served`，CC Switch 的 `model`，不会把 `provider` 或请求别名当成模型。CC Switch 的 `input_token_semantics` 也会按它的定义还原新鲜输入、缓存读取和缓存写入。
+
 只在电脑上看，运行 `npx @velist/coding-wrapped` 即可。
 
 <details>
@@ -159,6 +163,10 @@ npx --offline --yes ./velist-coding-wrapped-1.2.0.tgz --lan
 | `--lan` | 局域网查看，终端和电脑小票提供二维码 |
 | `--lan-ip 192.168.1.8` | 开启局域网查看，优先用指定的本机网卡地址生成二维码 |
 | `--diagnose` | 逐个列出 Agent 的覆盖日期、会话、Token 和模型，输出后退出 |
+| `--source auto` | 合并原生日志、Magpie 和 CC Switch，默认值 |
+| `--source native` | 只读取各 Agent 自己的本地日志 |
+| `--source magpie` | 只读取 Magpie `usage.jsonl` |
+| `--source cc-switch` | 只读取 CC Switch `proxy_request_logs` |
 | `--year 2026` | 指定统计年份，默认 2026 |
 | `--port 4173` | 端口，默认随机 |
 | `--no-open` | 不自动打开浏览器 |
@@ -166,10 +174,10 @@ npx --offline --yes ./velist-coding-wrapped-1.2.0.tgz --lan
 
 ## 支持的 Agent
 
-支持 Claude Code、Codex、Cursor、OpenCode、Kimi Code、DeepSeek Harness 等 20 个来源。小票只列出当年有活动记录的 Agent。
+支持 Claude Code、Codex、Cursor、OpenCode、Kimi Code、DeepSeek Harness 等 24 个来源。除了各 Agent 的原生日志，也能识别 Magpie 的 `agent` 字段和 CC Switch 的 `app_type` 字段。小票只列出当年有活动记录的 Agent。
 
 <details>
-<summary><b>展开全部 20 个数据源和日志位置</b></summary>
+<summary><b>展开全部 24 个数据源和日志位置</b></summary>
 
 1. Claude Code — `~/.claude/projects/**/*.jsonl`、subagents、`history.jsonl`。同一 `message.id` 的重复 `usage` 只计一次。
 2. Codex CLI — `~/.codex/sessions/**/rollout-*.jsonl` 与 `archived_sessions`（含 `.jsonl.zst`）。按响应记录和 `last_token_usage` 去重。
@@ -191,6 +199,12 @@ npx --offline --yes ./velist-coding-wrapped-1.2.0.tgz --lan
 18. Qoder — `~/.qoder/projects/` 与 `~/.qoder-cn/projects/`。
 19. CodeBuddy — `~/.codebuddy/projects/`。
 20. WorkBuddy — `~/.workbuddy/projects/` 与 `~/.workbuddy-ai/projects/`。
+21. Grok Build — Magpie 的 `agent=grok-build` 或 CC Switch 的 `app_type=grokbuild`。
+22. Oh My Pi — Magpie 的 `agent=oh-my-pi` 或 CC Switch 的 `app_type=omp`。
+23. MiniMax Code — Magpie 的 `agent=minimax-code` 或 CC Switch 的 `app_type=mcode`。
+24. ZCode — Magpie 的 `agent=zcode` 或 CC Switch 的 `app_type=zcode`。
+
+Magpie 记录按请求读取 `t`、`agent`、`served`、`in`、`out`、`cache_read`、`cache_write`、`session` 和 `response_id`。CC Switch 读取 `proxy_request_logs`，按 `app_type` 识别 Agent，按 `session_id` 聚合，并兼容缺少新版字段的旧数据库。`usage_daily_rollups` 只保存聚合结果，不直接读取，避免把明细再算一遍。
 
 </details>
 

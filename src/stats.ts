@@ -6,6 +6,86 @@ import { formatHm, formatMd, isoDate, localDateKey, tokenTotal, weekLabel } from
 
 const SANTI_TOKENS = 803_000;
 
+function sourceRank(session: SessionRecord): number {
+  if (session.source === "cc-switch") return 2;
+  if (session.source === "magpie") return 1;
+  return 3;
+}
+
+function mergeExternalUsage(native: SessionRecord, external: SessionRecord) {
+  if (tokenTotal(native.tokens) > 0 || tokenTotal(external.tokens) <= 0) return;
+  native.tokens = { ...external.tokens };
+  if (external.modelUsage) {
+    native.modelUsage = new Map(
+      [...external.modelUsage.entries()].map(([model, tokens]) => [model, { ...tokens }]),
+    );
+  }
+  if (!native.model) native.model = external.model;
+  native.turns = Math.max(native.turns, external.turns);
+  native.startedAt = Math.min(native.startedAt || external.startedAt, external.startedAt || native.startedAt);
+  native.endedAt = Math.max(native.endedAt, external.endedAt);
+  native.activity = [...new Set([...native.activity, ...external.activity])].sort((a, b) => a - b);
+  native.requestIds = [...new Set([...(native.requestIds ?? []), ...(external.requestIds ?? [])])];
+}
+
+/**
+ * Native transcripts, Magpie, and CC Switch can describe the same conversation.
+ * Session ids let us retain the transcript with prompt-level detail while using an
+ * external usage record when the native transcript has no token counters.
+ */
+export function dedupeSessions(sessions: SessionRecord[]): SessionRecord[] {
+  const native = sessions.filter((session) => sourceRank(session) === 3);
+  const external = sessions.filter((session) => sourceRank(session) < 3);
+  const nativeByKey = new Map<string, SessionRecord[]>();
+  const externalByKey = new Map<string, SessionRecord[]>();
+  const result = [...native];
+  const nativeRequestIds = new Set(
+    native.flatMap((session) => (session.requestIds ?? []).map((id) => `${session.agent}:${id}`)),
+  );
+  const keptExternalRequestIds = new Set<string>();
+
+  for (const session of native) {
+    const key = session.sessionKey.trim();
+    if (!key) continue;
+    const groupKey = `${session.agent}:${key}`;
+    const group = nativeByKey.get(groupKey) ?? [];
+    group.push(session);
+    nativeByKey.set(groupKey, group);
+  }
+  for (const session of external) {
+    const key = session.sessionKey.trim();
+    if (!key) {
+      result.push(session);
+      continue;
+    }
+    const groupKey = `${session.agent}:${key}`;
+    const group = externalByKey.get(groupKey) ?? [];
+    group.push(session);
+    externalByKey.set(groupKey, group);
+  }
+
+  const externalGroups = [...externalByKey.entries()].sort(([, a], [, b]) =>
+    sourceRank(b[0]) - sourceRank(a[0]) || tokenTotal(b[0].tokens) - tokenTotal(a[0].tokens),
+  );
+  for (const [key, group] of externalGroups) {
+    group.sort((a, b) => sourceRank(b) - sourceRank(a) || tokenTotal(b.tokens) - tokenTotal(a.tokens));
+    const nativeGroup = nativeByKey.get(key);
+    if (nativeGroup?.length) {
+      if (!nativeGroup.some((session) => tokenTotal(session.tokens) > 0)) {
+        const target = [...nativeGroup].sort((a, b) => b.prompts - a.prompts || b.turns - a.turns)[0];
+        mergeExternalUsage(target, group[0]);
+      }
+      continue;
+    }
+    const preferred = group[0];
+    const requestKeys = (preferred.requestIds ?? []).map((id) => `${preferred.agent}:${id}`);
+    if (requestKeys.length && requestKeys.some((id) => nativeRequestIds.has(id) || keptExternalRequestIds.has(id))) continue;
+    result.push(preferred);
+    requestKeys.forEach((id) => keptExternalRequestIds.add(id));
+  }
+  return result;
+}
+
 function nightScore(ms: number): number | null {
   const hour = new Date(ms).getHours();
   if (hour <= 5) return hour * 60 + new Date(ms).getMinutes() + 24 * 60;
@@ -18,7 +98,7 @@ export function buildReport(
   year: number,
   demo = false,
 ): WrappedReport {
-  const sessions = scans.flatMap((scan) => scan.sessions);
+  const sessions = dedupeSessions(scans.flatMap((scan) => scan.sessions));
   const hourly = Array.from({ length: 24 }, () => 0);
   const dayTokens = new Map<string, { tokens: number; sessions: number }>();
   const weekTokens = new Map<string, number>();
@@ -153,9 +233,8 @@ export function buildReport(
 
   const cacheDenom = input + cacheRead + cacheWrite;
   const cacheHitRate = cacheDenom > 0 ? cacheRead / cacheDenom : 0;
-  const detected = scans
-    .filter((scan) => scan.sessions.length > 0)
-    .map((scan) => ({ id: scan.id, label: scan.label }));
+  const detected = [...new Set(sessions.map((session) => session.agent))]
+    .map((id) => ({ id, label: AGENT_LABELS[id] }));
 
   const claudePartial = scans.some((scan) => scan.warnings.includes("claude-coverage-partial"));
   const tokenDataPartial = sessions.some((session) => !tokenTotal(session.tokens)) ||

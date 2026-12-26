@@ -9,7 +9,7 @@ import { renderHtml } from "./html.js";
 import { lanAddresses, makeAccessToken, renderTerminalQr, watchLanAddresses } from "./lan.js";
 import { startServer } from "./server.js";
 import { buildReport } from "./stats.js";
-import type { AdapterScan, WrappedReport } from "./types.js";
+import type { AdapterScan, SourceMode, WrappedReport } from "./types.js";
 import { tokenTotal } from "./util/time.js";
 
 const STAR_URL = "https://github.com/velist/coding-wrapped";
@@ -25,6 +25,7 @@ interface Args {
   home: string;
   lan: boolean;
   lanIp?: string;
+  source: SourceMode;
 }
 
 function parseArgs(argv: string[]): Args {
@@ -38,6 +39,7 @@ function parseArgs(argv: string[]): Args {
     help: false,
     home: process.env.CODING_WRAPPED_HOME || os.homedir(),
     lan: false,
+    source: "auto",
   };
   for (let i = 0; i < argv.length; i++) {
     const token = argv[i];
@@ -54,6 +56,10 @@ function parseArgs(argv: string[]): Args {
     else if (token === "--port") args.port = Number(argv[++i] || 0);
     else if (token === "--out") args.out = argv[++i] || null;
     else if (token === "--home") args.home = argv[++i] || args.home;
+    else if (token === "--source" || token.startsWith("--source=")) {
+      const value = token === "--source" ? argv[++i] : token.slice("--source=".length);
+      if (value === "auto" || value === "native" || value === "magpie" || value === "cc-switch") args.source = value;
+    }
   }
   if (!Number.isFinite(args.year)) args.year = 2026;
   if (!Number.isFinite(args.port)) args.port = 0;
@@ -79,6 +85,7 @@ Options:
   --no-open        Do not open the browser
   --out <file>     Write a self-contained offline HTML file
   --home <dir>     Override home directory (testing)
+  --source <mode>  Data source: auto, native, magpie, or cc-switch (default: auto)
   -h, --help       Show this help
 
 Privacy: logs stay on this machine. No uploads or telemetry.
@@ -108,24 +115,26 @@ function printSummary(report: WrappedReport, scans: AdapterScan[], diagnose: boo
     console.log(`  Coverage   ${report.coverageStart} → ${report.coverageEnd}`);
   }
   for (const scan of scans) {
+    const sourceLabel = scan.source === "magpie" ? " · Magpie" : scan.source === "cc-switch" ? " · CC Switch" : "";
+    const scanLabel = scan.label + sourceLabel;
     if (!scan.detected && !scan.warnings.length) {
-      if (diagnose) console.log(`  ${scan.label} · 未找到日志目录 / not found`);
+      if (diagnose) console.log(`  ${scanLabel} · 未找到日志目录 / not found`);
       continue;
     }
     const warnings = new Set(scan.warnings);
     if (warnings.has("db-unreadable") || warnings.has("db-skipped") || warnings.has("zstd-unsupported")) {
-      console.log(`  ${scan.label} · 部分数据库或压缩记录无法读取，建议用 Node.js 22.15+ 或 24+ 重试。`);
+      console.log(`  ${scanLabel} · 部分数据库或压缩记录无法读取，建议用 Node.js 22.15+ 或 24+ 重试。`);
     } else if (warnings.has("scan-failed") || warnings.has("zstd-unreadable")) {
-      console.log(`  ${scan.label} · 部分日志读取失败 / incomplete scan`);
+      console.log(`  ${scanLabel} · 部分日志读取失败 / incomplete scan`);
     } else if (warnings.has("cross-year-aggregate")) {
-      console.log(`  ${scan.label} · 已跳过无法按年拆分的跨年用量 / skipped cross-year aggregates`);
+      console.log(`  ${scanLabel} · 已跳过无法按年拆分的跨年用量 / skipped cross-year aggregates`);
     } else if (!scan.sessions.length) {
-      console.log(`  ${scan.label} · 找到目录，未读到 ${report.year} 年的有效会话 / no matching sessions`);
+      console.log(`  ${scanLabel} · 找到目录，未读到 ${report.year} 年的有效会话 / no matching sessions`);
     }
     if (diagnose && scan.sessions.length) {
       const detail = buildReport([scan], report.year);
       const { sessions, tokens } = detail.totals;
-      console.log(`  ${scan.label} · ${detail.coverageStart} → ${detail.coverageEnd} · ${sessions} 次会话 · ${tokens} Tokens`);
+      console.log(`  ${scanLabel} · ${detail.coverageStart} → ${detail.coverageEnd} · ${sessions} 次会话 · ${tokens} Tokens`);
       for (const model of detail.topModels) console.log(`    ${model.name}  ${model.tokens}`);
       if (detail.unattributedTokens) console.log(`    未标明模型 / unattributed  ${detail.unattributedTokens}`);
       const incomplete = scan.sessions.filter((session) => !tokenTotal(session.tokens)).length;
@@ -177,7 +186,7 @@ async function main() {
   }
 
   const env = args.home === os.homedir() ? process.env : {};
-  const scans = args.demo ? [] : scanAll({ home: args.home, year: args.year, env });
+  const scans = args.demo ? [] : scanAll({ home: args.home, year: args.year, env, source: args.source });
   const report = args.demo
     ? demoReport(args.year)
     : buildReport(scans, args.year, false);

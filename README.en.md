@@ -6,7 +6,7 @@
 
 <p align="center">
   You order, AI cooks. Your year with AI on one receipt.<br>
-  Up to 9 pages, one tear-off poster, 20 local sources.
+  Up to 9 pages, one tear-off poster, 24 local sources.
 </p>
 
 <p align="center">
@@ -21,6 +21,8 @@ npx @velist/coding-wrapped
 ```
 
 Run this in your terminal to print your own receipt. On first use, npx downloads the tool from [npm](https://www.npmjs.com/package/@velist/coding-wrapped). We recommend Node.js 22.15+ or 24+.
+
+By default the scanner combines native Agent logs, Magpie `~/.config/magpie/usage.jsonl`, and CC Switch `~/.cc-switch/cc-switch.db`. When the same session appears in more than one ledger, the native transcript is preferred for prompt details and the external record only fills a native session that has no token counters. Use `--source native`, `--source magpie`, or `--source cc-switch` to inspect one ledger by itself.
 
 ## A sample receipt
 
@@ -111,6 +113,8 @@ npx @velist/coding-wrapped --diagnose
 npx @velist/coding-wrapped --lan
 ```
 
+`--diagnose` lists Magpie and CC Switch as separate sources so you can verify the Agent, session, and served model records. Model preference uses Magpie's `served` field and CC Switch's `model` field. Provider names and requested aliases are not treated as models. CC Switch `input_token_semantics` is normalized into fresh input, cache reads, and cache writes using the format's own definition.
+
 For a preview on this computer only, run `npx @velist/coding-wrapped`.
 
 <details>
@@ -157,6 +161,10 @@ With multiple interfaces, choose the computer’s Wi-Fi address in the dialog or
 | `--lan` | Share over the LAN with a QR in the terminal and desktop receipt |
 | `--lan-ip 192.168.1.8` | Enable LAN viewing and prefer the specified local interface for the QR |
 | `--diagnose` | Print coverage dates, sessions, tokens and models by agent, then exit |
+| `--source auto` | Combine native logs, Magpie and CC Switch. Default |
+| `--source native` | Read only each Agent's native local logs |
+| `--source magpie` | Read only Magpie `usage.jsonl` |
+| `--source cc-switch` | Read only CC Switch `proxy_request_logs` |
 | `--year 2026` | Year to scan. Default: 2026 |
 | `--port 4173` | Port. Default: ephemeral |
 | `--no-open` | Do not open the browser |
@@ -164,10 +172,10 @@ With multiple interfaces, choose the computer’s Wi-Fi address in the dialog or
 
 ## Supported agents
 
-The scanner supports 20 sources, including Claude Code, Codex, Cursor, OpenCode, Kimi Code and DeepSeek Harness. The receipt lists agents with recorded activity in the selected year.
+The scanner supports 24 sources, including Claude Code, Codex, Cursor, OpenCode, Kimi Code and DeepSeek Harness. It also recognizes Magpie's `agent` field and CC Switch's `app_type` field. The receipt lists agents with recorded activity in the selected year.
 
 <details>
-<summary><b>View all 20 sources and their log locations</b></summary>
+<summary><b>View all 24 sources and their log locations</b></summary>
 
 1. Claude Code — `~/.claude/projects/**/*.jsonl`, subagents, and `history.jsonl`. Repeated `usage` on the same `message.id` is counted once.
 2. Codex CLI — `~/.codex/sessions/**/rollout-*.jsonl` and `archived_sessions`, including `.jsonl.zst`. Deduplicates response records and `last_token_usage` events.
@@ -189,6 +197,12 @@ The scanner supports 20 sources, including Claude Code, Codex, Cursor, OpenCode,
 18. Qoder — `~/.qoder/projects/` and `~/.qoder-cn/projects/`.
 19. CodeBuddy — `~/.codebuddy/projects/`.
 20. WorkBuddy — `~/.workbuddy/projects/` and `~/.workbuddy-ai/projects/`.
+21. Grok Build — Magpie `agent=grok-build` or CC Switch `app_type=grokbuild`.
+22. Oh My Pi — Magpie `agent=oh-my-pi` or CC Switch `app_type=omp`.
+23. MiniMax Code — Magpie `agent=minimax-code` or CC Switch `app_type=mcode`.
+24. ZCode — Magpie `agent=zcode` or CC Switch `app_type=zcode`.
+
+Magpie rows are read per request from `t`, `agent`, `served`, `in`, `out`, `cache_read`, `cache_write`, `session`, and `response_id`. CC Switch reads `proxy_request_logs`, maps Agents from `app_type`, groups requests by `session_id`, and tolerates older databases that lack newer optional columns. `usage_daily_rollups` is not read because it contains aggregates rather than request details.
 
 </details>
 

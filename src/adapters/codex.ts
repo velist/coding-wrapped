@@ -40,7 +40,7 @@ export const codexAdapter: AgentAdapter = {
         const key = path.basename(file).replace(/\.zst$/, "");
         if (seen.has(key)) continue;
         const rows = readMaybeZstdJsonl(file, scan.warnings);
-        const session = makeSession("codex", path.basename(file), 0);
+        const session = makeSession("codex", path.basename(file), 0, "native");
         let model = "";
         let previousTotal = 0;
         let pendingUsage = "";
@@ -53,6 +53,9 @@ export const codexAdapter: AgentAdapter = {
           const type = str(rec.type);
           if (type === "turn_context" || type === "session_meta") {
             model = str(payload.model) || str(asRecord(payload.info)?.model) || model;
+            if (type === "session_meta") {
+              session.sessionKey = str(payload.session_id) || str(payload.id) || session.sessionKey;
+            }
           }
           if (payload.type === "thread_settings_applied") {
             model = str(asRecord(payload.settings)?.model) || model;
@@ -66,6 +69,7 @@ export const codexAdapter: AgentAdapter = {
             pendingUsage = JSON.stringify(usage);
             if (!at || !inYear(at, options.year) || (id && responseIds.has(id))) continue;
             if (id) responseIds.add(id);
+            if (id) (session.requestIds ??= []).push(id);
             addUsage(session, usage, str(counters?.model) || str(payload.model) || model);
             session.turns += 1;
           } else if (type === "event_msg" && payload.type === "token_count") {

@@ -4,6 +4,7 @@ export const AGENT_IDS = [
   "cursor",
   "opencode",
   "gemini",
+  "grok-build",
   "kimi",
   "qwen",
   "copilot",
@@ -15,13 +16,19 @@ export const AGENT_IDS = [
   "deepseek",
   "openclaw",
   "pi",
+  "oh-my-pi",
   "hermes",
   "qoder",
+  "minimax-code",
+  "zcode",
   "codebuddy",
   "workbuddy",
 ] as const;
 
 export type AgentId = (typeof AGENT_IDS)[number];
+
+export type UsageSource = "native" | "magpie" | "cc-switch";
+export type SourceMode = UsageSource | "auto";
 
 export const AGENT_LABELS: Record<AgentId, string> = {
   "claude-code": "Claude Code",
@@ -29,6 +36,7 @@ export const AGENT_LABELS: Record<AgentId, string> = {
   cursor: "Cursor",
   opencode: "OpenCode",
   gemini: "Gemini CLI",
+  "grok-build": "Grok Build",
   kimi: "Kimi Code",
   qwen: "Qwen Code",
   copilot: "GitHub Copilot CLI",
@@ -40,8 +48,11 @@ export const AGENT_LABELS: Record<AgentId, string> = {
   deepseek: "DeepSeek Harness",
   openclaw: "OpenClaw",
   pi: "Pi",
+  "oh-my-pi": "Oh My Pi",
   hermes: "Hermes Agent",
   qoder: "Qoder",
+  "minimax-code": "MiniMax Code",
+  zcode: "ZCode",
   codebuddy: "CodeBuddy",
   workbuddy: "WorkBuddy",
 };
@@ -56,6 +67,10 @@ export interface TokenBucket {
 export interface SessionRecord {
   agent: AgentId;
   sessionKey: string;
+  /** Collector that produced this session. Native logs are preferred when sources overlap. */
+  source?: UsageSource;
+  /** Stable request ids from the collector, used for cross-source deduplication. */
+  requestIds?: string[];
   startedAt: number;
   endedAt: number;
   model: string;
@@ -72,6 +87,7 @@ export interface SessionRecord {
 export interface AdapterScan {
   id: AgentId;
   label: string;
+  source?: UsageSource;
   detected: boolean;
   sessions: SessionRecord[];
   warnings: string[];
@@ -84,6 +100,7 @@ export interface ScanOptions {
   year: number;
   platform?: NodeJS.Platform;
   env?: NodeJS.ProcessEnv;
+  source?: SourceMode;
 }
 
 export interface AgentAdapter {

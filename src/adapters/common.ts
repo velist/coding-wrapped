@@ -1,4 +1,4 @@
-import type { AdapterScan, AgentId, ScanOptions, SessionRecord, TokenBucket } from "../types.js";
+import type { AdapterScan, AgentId, ScanOptions, SessionRecord, TokenBucket, UsageSource } from "../types.js";
 import { AGENT_LABELS } from "../types.js";
 import { asRecord, num } from "../util/jsonl.js";
 import { countPhrases, extractUserText } from "../util/phrases.js";
@@ -26,10 +26,12 @@ export function makeSession(
   agent: AgentId,
   sessionKey: string,
   startedAt: number,
+  source: UsageSource = "native",
 ): SessionRecord {
   return {
     agent,
     sessionKey,
+    source,
     startedAt,
     endedAt: startedAt,
     model: "",
