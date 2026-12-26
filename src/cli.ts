@@ -64,10 +64,10 @@ function helpText(): string {
   return `coding-wrapped — 100% local 2026 Coding Agent year-end review
 
 Usage:
-  coding-wrapped-2026 [options]
-  coding-wrapped-2026 --diagnose
-  coding-wrapped-2026 --lan   (same Wi-Fi / LAN required)
-  coding-wrapped-2026 --demo
+  npx @velist/coding-wrapped [options]
+  npx @velist/coding-wrapped --diagnose
+  npx @velist/coding-wrapped --lan   (same Wi-Fi / LAN required)
+  npx @velist/coding-wrapped --demo
 
 Options:
   --demo           Load sample 2026 data (示例数据 / DEMO DATA)

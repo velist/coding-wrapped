@@ -16,10 +16,16 @@
   <a href="./README.en.md">English</a>
 </p>
 
+```bash
+npx @velist/coding-wrapped
+```
+
+在电脑终端运行，生成自己的小票。首次运行时，npx 会从 [npm](https://www.npmjs.com/package/@velist/coding-wrapped) 下载工具。建议使用 Node.js 22.15+ 或 24+。
+
 ## 打印出来长这样
 
 <p align="center">
-  <a href="#先试一张"><img src="./docs/readme/zh/demo.gif" width="302" alt="8 页小票翻页演示，点击查看运行命令"></a>
+  <a href="#打印我的小票"><img src="./docs/readme/zh/demo.gif" width="302" alt="8 页小票翻页演示，点击查看生成个人小票的命令"></a>
   <img src="./docs/readme/zh/poster.png" width="368" alt="导出的中文海报示例。Claude Code 占 68%，最长连更 19 天，客气词 127 次，较真词 89 次。">
 </p>
 
@@ -27,18 +33,13 @@
 >
 > 还解锁了「会话续航王」和「词元大户」。
 
-## 先试一张
-
-在 GitHub 点 **Code → Download ZIP**，解压后在项目目录打开终端（建议用 Node.js 22.15+ 或 24+）。
+想先试试这张小票，运行下面的命令。`--demo` 只用内置样例。
 
 ```bash
-npm ci
-node dist/cli.js --demo
+npx @velist/coding-wrapped --demo
 ```
 
-`--demo` 只用内置样例。浏览器打开后，点「开始打印」，用方向键或上下滑动翻页。回到终端按 `Ctrl+C` 退出。
-
-这张示例小票记了 **412 场会话**。第 4 页能查哪些 Agent 调用了各个模型，第 8 页能保存 1080 × 1920 的 PNG 海报。
+点「开始打印」，用方向键或上下滑动翻页。这张示例小票记了 **412 场会话**。第 4 页能查哪些 Agent 调用了各个模型，第 8 页能保存 1080 × 1920 的 PNG 海报。回到终端按 `Ctrl+C` 退出。
 
 <p align="center">
   <img src="./docs/readme/zh/trio.webp" width="100%" alt="第 2 页合计 1.49 亿 Token，第 7 页盖章颁发深夜营业中，第 8 页保存海报">
@@ -89,23 +90,23 @@ node dist/cli.js --demo
 
 ## 打印我的小票
 
-按[上面的步骤](#先试一张)解压项目并运行 `npm ci` 后，先核对各来源的覆盖日期、会话和模型，再打开自己的年度小票。
+在写代码的电脑上打开终端。先核对各来源的覆盖日期、会话和模型，再生成个人小票和手机二维码。
 
 ```bash
-node dist/cli.js --diagnose
-node dist/cli.js --lan
+npx @velist/coding-wrapped --diagnose
+npx @velist/coding-wrapped --lan
 ```
 
-只在电脑上看，运行 `node dist/cli.js` 即可。
+只在电脑上看，运行 `npx @velist/coding-wrapped` 即可。
 
 <details>
-<summary>已经拿到 1.1.0 安装包</summary>
+<summary>下载 1.1.0 安装包，离线运行</summary>
 
-在 `.tgz` 所在目录运行下面两行。也可以把 `--lan` 换成 `--demo` 先看示例。
+在联网的电脑上运行 `npm pack @velist/coding-wrapped@1.1.0`。把生成的 `.tgz` 传到装有 Node.js 的电脑，在文件所在目录运行下面两行。
 
 ```bash
-npx --yes ./coding-wrapped-2026-1.1.0.tgz --diagnose
-npx --yes ./coding-wrapped-2026-1.1.0.tgz --lan
+npx --offline --yes ./velist-coding-wrapped-1.1.0.tgz --diagnose
+npx --offline --yes ./velist-coding-wrapped-1.1.0.tgz --lan
 ```
 
 </details>
@@ -117,8 +118,8 @@ npx --yes ./coding-wrapped-2026-1.1.0.tgz --lan
 > **发给朋友**，用第 8 页导出的海报。海报上的二维码会打开 GitHub 仓库。
 
 1. 手机和电脑连同一 Wi-Fi，保持终端运行，用手机相机扫码。每次重启服务后都要重新扫码。
-2. 电脑有多张网卡时，在小票里切换到 Wi-Fi 地址，或运行 `node dist/cli.js --lan-ip 192.168.1.8`，把示例 IP 换成电脑的局域网 IPv4。手动打开链接时请复制完整地址，包含 `?token=…`。
-3. 连接超时可检查手机浏览器的本地网络权限、电脑防火墙对 Node.js 的入站许可、VPN 和访客 Wi-Fi 隔离。也可以用 `node dist/cli.js --out wrapped.html` 导出单文件，传到手机用浏览器打开。
+2. 电脑有多张网卡时，在小票里切换到 Wi-Fi 地址，或运行 `npx @velist/coding-wrapped --lan-ip 192.168.1.8`，把示例 IP 换成电脑的局域网 IPv4。手动打开链接时请复制完整地址，包含 `?token=…`。
+3. 连接超时可检查手机浏览器的本地网络权限、电脑防火墙对 Node.js 的入站许可、VPN 和访客 Wi-Fi 隔离。也可以用 `npx @velist/coding-wrapped --out wrapped.html` 导出单文件，传到手机用浏览器打开。
 
 ### 常用参数
 
@@ -165,7 +166,7 @@ npx --yes ./coding-wrapped-2026-1.1.0.tgz --lan
 
 ### DeepSeek 和 Kimi 记在哪？
 
-第 4 页点「模型用量」，每个模型下方会列出记录用量的 Agent。举个例子，在同一场 OpenCode 会话里先用 DeepSeek，再切到 Kimi。对这组模拟日志运行 `node dist/cli.js --diagnose --year 2026`，会看到这几行。
+第 4 页点「模型用量」，每个模型下方会列出记录用量的 Agent。举个例子，在同一场 OpenCode 会话里先用 DeepSeek，再切到 Kimi。对这组模拟日志运行 `npx @velist/coding-wrapped --diagnose --year 2026`，会看到这几行。
 
 ```text
 OpenCode · 2026-03-02 → 2026-03-02 · 1 次会话 · 10000 Tokens
@@ -194,7 +195,7 @@ npm test
 npm start
 ```
 
-`npm start` 在 `PORT` 指定的端口（默认 `3000`）提供示例预览，只使用内置数据。运行 `npm pack` 可生成本地安装包。
+`npm start` 在 `PORT` 指定的端口（默认 `3000`）提供示例预览，只使用内置数据。从源码运行个人小票可在 `npm ci` 后执行 `node dist/cli.js --lan`。运行 `npm pack` 可生成本地安装包。
 
 ## License
 

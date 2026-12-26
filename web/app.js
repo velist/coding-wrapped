@@ -90,7 +90,7 @@
       starBtn: "去 GitHub 点个 Star",
       copyCmd: "复制命令",
       copied: "已复制",
-      hostedHint: "下载源码后，在项目目录运行",
+      hostedHint: "在电脑终端运行，打印自己的小票",
       agentsN: (n) => "记到 " + n + " 家 Agent",
       serial: "NO.",
     },
@@ -169,7 +169,7 @@
       starBtn: "Star on GitHub",
       copyCmd: "Copy command",
       copied: "Copied",
-      hostedHint: "Download the source and run in the project directory",
+      hostedHint: "Run in your terminal to print your receipt",
       agentsN: (n) => n + " agents recorded",
       serial: "NO.",
     },
@@ -235,7 +235,7 @@
     if (!window.__HOSTED__) return "";
     const c = t();
     return '<div class="hosted-bar"><div><div class="hosted-hint">' + c.hostedHint +
-      '</div><code>npm ci\nnode dist/cli.js --lan</code></div><button type="button" data-copy>' +
+      '</div><code>npx @velist/coding-wrapped --lan</code></div><button type="button" data-copy>' +
       c.copyCmd + '</button><a class="star-link" href="' + QR_URL + '" target="_blank" rel="noopener">' +
       c.starBtn + "</a></div>";
   }

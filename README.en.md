@@ -16,10 +16,16 @@
   <a href="./README.md">中文</a>
 </p>
 
+```bash
+npx @velist/coding-wrapped
+```
+
+Run this in your terminal to print your own receipt. On first use, npx downloads the tool from [npm](https://www.npmjs.com/package/@velist/coding-wrapped). We recommend Node.js 22.15+ or 24+.
+
 ## A sample receipt
 
 <p align="center">
-  <a href="#try-the-demo"><img src="./docs/readme/en/demo.gif" width="302" alt="Eight-page receipt walkthrough. Select to see the demo command."></a>
+  <a href="#print-your-receipt"><img src="./docs/readme/en/demo.gif" width="302" alt="Eight-page receipt walkthrough. Select to see how to print your own."></a>
   <img src="./docs/readme/en/poster.png" width="368" alt="Exported poster. Claude Code accounted for 68% of tokens, the longest streak was 19 days, and there were 127 polite phrases and 89 fix phrases.">
 </p>
 
@@ -27,18 +33,13 @@
 >
 > Also earned **Long Haul** and **Token Tycoon**.
 
-## Try the demo
-
-On GitHub, choose **Code → Download ZIP**, unzip it and open a terminal in the project folder. We recommend Node.js 22.15+ or 24+.
+To try this receipt, use `--demo` to load the built-in sample.
 
 ```bash
-npm ci
-node dist/cli.js --demo
+npx @velist/coding-wrapped --demo
 ```
 
-Select **Print my receipt**, then swipe or use the arrow keys. The `--demo` flag loads the built-in sample marked **DEMO DATA**. Press `Ctrl+C` to stop the server.
-
-This example covers **412 sessions**. Page 4 links each model to the agents that recorded its usage. On page 8, save a 1080 × 1920 PNG to share.
+Select **Print my receipt**, then swipe or use the arrow keys. This example covers **412 sessions**. Page 4 links each model to the agents that recorded its usage. On page 8, save a 1080 × 1920 PNG to share. Press `Ctrl+C` in the terminal to stop the server.
 
 <p align="center">
   <img src="./docs/readme/en/trio.webp" width="100%" alt="Pages 2, 7 and 8 show a total of 148.6M tokens, the title Open Late and the poster download.">
@@ -89,23 +90,23 @@ One to three sessions earn Soft Opening. Other receipts that fall outside the te
 
 ## Print your receipt
 
-After [setting up the project](#try-the-demo), run these commands from the project directory. The first lists coverage dates, sessions and models for each source. The second opens your receipt and generates a phone QR.
+Open a terminal on the computer you code on. The first command lists coverage dates, sessions and models for each source. The second opens your receipt and generates a phone QR.
 
 ```bash
-node dist/cli.js --diagnose
-node dist/cli.js --lan
+npx @velist/coding-wrapped --diagnose
+npx @velist/coding-wrapped --lan
 ```
 
-For a preview on this computer only, run `node dist/cli.js`.
+For a preview on this computer only, run `npx @velist/coding-wrapped`.
 
 <details>
-<summary>Already have the 1.1.0 tarball?</summary>
+<summary>Download 1.1.0 and run offline</summary>
 
-Run these commands in the folder containing the `.tgz` file. To try the sample first, replace `--lan` with `--demo`.
+Run `npm pack @velist/coding-wrapped@1.1.0` on a connected computer. Transfer the `.tgz` file to a computer with Node.js installed, then run these commands in the same folder.
 
 ```bash
-npx --yes ./coding-wrapped-2026-1.1.0.tgz --diagnose
-npx --yes ./coding-wrapped-2026-1.1.0.tgz --lan
+npx --offline --yes ./velist-coding-wrapped-1.1.0.tgz --diagnose
+npx --offline --yes ./velist-coding-wrapped-1.1.0.tgz --lan
 ```
 
 </details>
@@ -117,8 +118,8 @@ npx --yes ./coding-wrapped-2026-1.1.0.tgz --lan
 > **For friends**, share the poster from page 8. Its QR opens this GitHub repository.
 
 1. Keep the terminal open and connect both devices to the same Wi-Fi. Use the phone camera to scan the code. Scan again after each restart.
-2. With multiple network interfaces, choose the computer's Wi-Fi address on the receipt or run `node dist/cli.js --lan-ip 192.168.1.8` with its local IPv4 address. If you copy the link manually, include the entire `?token=…` suffix.
-3. For timeouts, check the browser's local network permission, the firewall's inbound rule for Node.js, VPN routing and guest Wi-Fi isolation. You can also run `node dist/cli.js --out wrapped.html` and transfer the single file to your phone to open in a browser.
+2. With multiple network interfaces, choose the computer's Wi-Fi address on the receipt or run `npx @velist/coding-wrapped --lan-ip 192.168.1.8` with its local IPv4 address. If you copy the link manually, include the entire `?token=…` suffix.
+3. For timeouts, check the browser's local network permission, the firewall's inbound rule for Node.js, VPN routing and guest Wi-Fi isolation. You can also run `npx @velist/coding-wrapped --out wrapped.html` and transfer the single file to your phone to open in a browser.
 
 ### Flags
 
@@ -165,7 +166,7 @@ The scanner supports 20 sources, including Claude Code, Codex, Cursor, OpenCode,
 
 ### Where do DeepSeek and Kimi show up?
 
-On page 4, select **Models** to see which agents recorded each model. Suppose you start an OpenCode session with DeepSeek and switch to Kimi midway through. Running `node dist/cli.js --diagnose --year 2026` on that sample prints the following lines.
+On page 4, select **Models** to see which agents recorded each model. Suppose you start an OpenCode session with DeepSeek and switch to Kimi midway through. Running `npx @velist/coding-wrapped --diagnose --year 2026` on that sample prints the following lines.
 
 ```text
 OpenCode · 2026-03-02 → 2026-03-02 · 1 次会话 · 10000 Tokens
@@ -194,7 +195,7 @@ npm test
 npm start
 ```
 
-`npm start` serves the built-in demo on `PORT` (default `3000`). Run `npm pack` to build a local tarball.
+`npm start` serves the built-in demo on `PORT` (default `3000`). To run your personal receipt from source, use `node dist/cli.js --lan` after `npm ci`. Run `npm pack` to build a local tarball.
 
 ## License
 
