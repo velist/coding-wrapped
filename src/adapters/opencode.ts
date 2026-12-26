@@ -1,172 +1,112 @@
 import path from "node:path";
-import type { AgentAdapter, ScanOptions, SessionRecord } from "../types.js";
-import { isDir, isFile, readText, walkFiles } from "../util/fs.js";
-import { asRecord, num, str } from "../util/jsonl.js";
-import { countPhrases, extractUserText } from "../util/phrases.js";
-import { openReadonlySqlite, tableExists } from "../util/sqlite.js";
+import type { AdapterScan, AgentAdapter, ScanOptions, SessionRecord } from "../types.js";
+import { isDir, readText, walkFiles } from "../util/fs.js";
+import { asRecord, num, parseRecord, str } from "../util/jsonl.js";
+import { countPhrases } from "../util/phrases.js";
+import { scanDatabase, tableExists } from "../util/sqlite.js";
 import { inYear, parseTime } from "../util/time.js";
-import { addUsage, makeSession, noteCoverage, safeScan, touch } from "./common.js";
+import { addPrompt, addUsage, makeSession, messageUsage, safeScan, touch } from "./common.js";
+import { scanExtension } from "./cline-family.js";
 
-function isClaudeProxy(model: string, provider: string): boolean {
-  const blob = `${model} ${provider}`.toLowerCase();
-  return blob.includes("claude") || blob.includes("anthropic");
-}
+function scanOpenCodeStore(scan: AdapterScan, options: ScanOptions, name: "opencode" | "kilo") {
+  const root = path.join(options.env?.XDG_DATA_HOME || path.join(options.home, ".local", "share"), name);
+  const storage = path.join(root, "storage");
+  const override = name === "kilo" ? options.env?.KILO_DB : options.env?.OPENCODE_DB;
+  const file = override || path.join(root, name + ".db");
+  const sessions = new Map<string, SessionRecord>();
+  const seen = new Set<string>();
+  const userIds = new Set<string>();
 
-function tokensFrom(data: Record<string, unknown>) {
-  const tokens = asRecord(data.tokens);
-  if (!tokens) return null;
-  const cache = asRecord(tokens.cache);
-  return {
-    input: num(tokens.input),
-    output: num(tokens.output) + num(tokens.reasoning),
-    cacheRead: num(cache?.read),
-    cacheWrite: num(cache?.write),
-  };
-}
+  function ingest(
+    sessionId: string,
+    messageId: string,
+    data: Record<string, unknown>,
+    time?: unknown,
+    type?: unknown,
+  ) {
+    const role = str(type) || str(data.role);
+    if (!sessionId || !["user", "assistant", "compaction"].includes(role)) return;
+    const at = parseTime(asRecord(data.time)?.created ?? data.time) ?? parseTime(time ?? data.timestamp);
+    if (!at || !inYear(at, options.year)) return;
+    const key = sessionId + ":" + messageId;
+    if (seen.has(key)) return;
+    seen.add(key);
 
-function ingestMessage(
-  session: SessionRecord,
-  data: Record<string, unknown>,
-  at: number | null,
-  options: ScanOptions,
-  scan: ReturnType<typeof safeScan>,
-) {
-  const role = str(data.role);
-  if (at && inYear(at, options.year)) {
+    const session = sessions.get(sessionId) ?? makeSession(scan.id, sessionId, at);
+    sessions.set(sessionId, session);
     touch(session, at);
-    noteCoverage(scan, at);
-  }
-  if (role === "user") {
-    session.prompts += 1;
-    return;
-  }
-  if (role !== "assistant") return;
-  const model = str(data.modelID) || str(asRecord(data.model)?.id);
-  const provider = str(data.providerID);
-  if (options.claudeCounted && isClaudeProxy(model, provider)) return;
-  const usage = tokensFrom(data);
-  if (usage && (!at || inYear(at, options.year))) {
-    addUsage(session, usage, model);
+    if (role === "user") {
+      addPrompt(session, data);
+      userIds.add(key);
+      return;
+    }
+
+    const tokens = asRecord(data.tokens);
+    const cache = asRecord(tokens?.cache);
+    const usage = tokens ? {
+      input: num(tokens.input),
+      output: num(tokens.output) + num(tokens.reasoning),
+      cacheRead: num(cache?.read),
+      cacheWrite: num(cache?.write),
+    } : messageUsage(data.usage);
+    const model = str(data.modelID) || str(asRecord(data.model)?.id) || str(data.model);
+    if (usage) addUsage(session, usage, model);
     session.turns += 1;
   }
+
+  // Different generations can coexist after migration. Only a matching message is a duplicate.
+  scanDatabase(file, scan, (db) => {
+    for (const table of ["session_message", "message"]) {
+      if (!tableExists(db, table)) continue;
+      const type = table === "session_message" ? "type" : "NULL AS type";
+      const rows = db.prepare("SELECT id, session_id, time_created, data, " + type + " FROM " + table);
+      for (const row of rows.iterate()) {
+        const data = parseRecord(row.data);
+        if (data) ingest(str(row.session_id), str(row.id), data, row.time_created, row.type);
+      }
+    }
+    if (!userIds.size || !tableExists(db, "part")) return;
+    const parts = db.prepare("SELECT session_id, message_id, data FROM part");
+    for (const row of parts.iterate()) {
+      const id = str(row.session_id);
+      if (!userIds.has(id + ":" + str(row.message_id))) continue;
+      const part = parseRecord(row.data);
+      const session = sessions.get(id);
+      if (part?.type !== "text" || !session) continue;
+      const counts = countPhrases(str(part.text));
+      session.polite += counts.polite;
+      session.pushback += counts.pushback;
+    }
+  });
+
+  if (isDir(storage)) {
+    scan.detected = true;
+    const messages = path.join(storage, "message");
+    for (const file of walkFiles(isDir(messages) ? messages : storage, (_f, n) => n.endsWith(".json"), 6)) {
+      const data = parseRecord(readText(file));
+      if (!data) continue;
+      const id = str(data.sessionID ?? data.sessionId) || path.basename(path.dirname(file));
+      ingest(id, str(data.id) || path.basename(file, ".json"), data);
+    }
+  }
+  for (const session of sessions.values()) scan.sessions.push(session);
 }
 
 export const opencodeAdapter: AgentAdapter = {
   id: "opencode",
   label: "OpenCode",
-  scan(options: ScanOptions) {
-    return safeScan("opencode", options, (scan) => {
-      const dataHome =
-        options.env?.XDG_DATA_HOME || path.join(options.home, ".local", "share");
-      const root = path.join(dataHome, "opencode");
-      const dbPath = path.join(root, "opencode.db");
-      const storage = path.join(root, "storage");
-      if (!isFile(dbPath) && !isDir(storage)) return;
-      scan.detected = true;
+  scan(options) {
+    return safeScan("opencode", options, (scan) => scanOpenCodeStore(scan, options, "opencode"));
+  },
+};
 
-      const sessions = new Map<string, SessionRecord>();
-      const ensure = (id: string, at: number) => {
-        let session = sessions.get(id);
-        if (!session) {
-          session = makeSession("opencode", id, at);
-          sessions.set(id, session);
-        }
-        return session;
-      };
-
-      if (isFile(dbPath)) {
-        const db = openReadonlySqlite(dbPath);
-        if (!db) {
-          scan.warnings.push("opencode-db-unreadable");
-        } else {
-          try {
-            if (tableExists(db, "session")) {
-              const rows = db.prepare("SELECT id, time_created FROM session").all() as {
-                id: string;
-                time_created: number;
-              }[];
-              for (const row of rows) {
-                const at = parseTime(row.time_created) ?? 0;
-                ensure(String(row.id), at);
-              }
-            }
-            if (tableExists(db, "message")) {
-              const rows = db
-                .prepare("SELECT id, session_id, time_created, data FROM message")
-                .all() as { id: string; session_id: string; time_created: number; data: unknown }[];
-              for (const row of rows) {
-                let data: Record<string, unknown> | null = null;
-                if (typeof row.data === "string") {
-                  try {
-                    data = asRecord(JSON.parse(row.data));
-                  } catch {
-                    data = null;
-                  }
-                } else {
-                  data = asRecord(row.data);
-                }
-                if (!data) continue;
-                const at = parseTime(row.time_created) ?? parseTime(asRecord(data.time)?.created);
-                const session = ensure(String(row.session_id), at ?? 0);
-                ingestMessage(session, data, at, options, scan);
-              }
-            }
-            if (tableExists(db, "part")) {
-              const rows = db
-                .prepare("SELECT session_id, data FROM part")
-                .all() as { session_id: string; data: unknown }[];
-              for (const row of rows) {
-                let data: Record<string, unknown> | null = null;
-                if (typeof row.data === "string") {
-                  try {
-                    data = asRecord(JSON.parse(row.data));
-                  } catch {
-                    data = null;
-                  }
-                } else data = asRecord(row.data);
-                if (!data || str(data.type) !== "text") continue;
-                const session = sessions.get(String(row.session_id));
-                if (!session) continue;
-                const phrases = countPhrases(extractUserText(data.text));
-                // Parts include assistant text too; only count short user-like bursts later via prompts.
-                if (str(data.role) === "user" || data.role == null) {
-                  session.polite += phrases.polite;
-                  session.pushback += phrases.pushback;
-                }
-              }
-            }
-          } finally {
-            db.close();
-          }
-        }
-      } else if (isDir(storage)) {
-        const messageFiles = walkFiles(storage, (_f, name) => name.endsWith(".json"), 6);
-        for (const file of messageFiles) {
-          const raw = readText(file);
-          if (!raw) continue;
-          let parsed: unknown;
-          try {
-            parsed = JSON.parse(raw);
-          } catch {
-            continue;
-          }
-          const data = asRecord(parsed);
-          if (!data) continue;
-          const sessionId = str(data.sessionID) || str(data.sessionId) || path.basename(path.dirname(file));
-          const at = parseTime(asRecord(data.time)?.created) ?? parseTime(data.time);
-          const session = ensure(sessionId, at ?? 0);
-          ingestMessage(session, data, at, options, scan);
-          if (str(data.role) === "user") {
-            const phrases = countPhrases(extractUserText(data));
-            session.polite += phrases.polite;
-            session.pushback += phrases.pushback;
-          }
-        }
-      }
-
-      for (const session of sessions.values()) {
-        if (session.activity.length || session.turns || session.prompts) scan.sessions.push(session);
-      }
+export const kiloAdapter: AgentAdapter = {
+  id: "kilo",
+  label: "Kilo Code",
+  scan(options) {
+    return safeScan("kilo", options, (scan) => {
+      scanOpenCodeStore(scan, options, "kilo");
+      scanExtension(scan, "kilocode.kilo-code", true, options);
     });
   },
 };

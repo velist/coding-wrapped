@@ -1,31 +1,43 @@
 import { randomBytes } from "node:crypto";
 import { createRequire } from "node:module";
+import { isIPv4 } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-export function lanIPv4(): string | null {
-  const nets = os.networkInterfaces();
-  const found: string[] = [];
-  for (const list of Object.values(nets)) {
+type Interfaces = Record<string, { address: string; family: string | number; internal: boolean }[] | undefined>;
+
+const VIRTUAL = /^(?:utun|tun|tap|wg|ppp|awdl|llw|bridge|br-|veth|vnet|vmnet|vbox|docker|tailscale|zt[a-z0-9]|vethernet|hamachi)|vpn|virtualbox|vmware|zerotier/i;
+const WIFI = /^(?:wi-?fi|wlan|wl[a-z]|en0$|无线)/i;
+const PRIVATE = /^(?:192\.168\.|10\.|172\.(?:1[6-9]|2\d|3[01])\.)/;
+
+export function lanAddresses(preferred?: string, nets: Interfaces = os.networkInterfaces()): string[] {
+  const candidates = new Map<string, number>();
+  for (const [name, list] of Object.entries(nets)) {
     for (const net of list ?? []) {
       const family = String(net.family);
       if (family !== "IPv4" && family !== "4") continue;
-      if (net.internal) continue;
-      found.push(net.address);
+      const ip = net.address;
+      if (net.internal || !isIPv4(ip) || /^(?:0\.|127\.|169\.254\.)/.test(ip)) continue;
+      if (ip === preferred) {
+        candidates.set(ip, -1);
+      } else if (!VIRTUAL.test(name) && PRIVATE.test(ip)) {
+        candidates.set(ip, WIFI.test(name) ? 0 : 1);
+      }
     }
   }
-  const preferred = found.find(
-    (ip) =>
-      ip.startsWith("192.168.") ||
-      ip.startsWith("10.") ||
-      /^172\.(1[6-9]|2\d|3[0-1])\./.test(ip),
-  );
-  return preferred ?? found[0] ?? null;
+  if (preferred && !candidates.has(preferred)) {
+    throw new Error("--lan-ip 需要填写这台电脑的网卡 IPv4 地址。Use this computer's LAN IPv4 address.");
+  }
+  return [...candidates.keys()].sort((a, b) => candidates.get(a)! - candidates.get(b)!);
+}
+
+export function lanIPv4(): string | null {
+  return lanAddresses()[0] ?? null;
 }
 
 export function makeAccessToken(): string {
-  return randomBytes(9).toString("base64url");
+  return randomBytes(16).toString("base64url");
 }
 
 type QrFactory = {
@@ -43,7 +55,7 @@ function loadQr(): QrFactory {
   const candidates = [
     path.join(here, "vendor", "qrcode.js"),
     path.join(here, "..", "vendor", "qrcode.js"),
-    path.join(process.cwd(), "vendor", "qrcode.js"),
+    path.join(here, "..", "..", "vendor", "qrcode.js"),
   ];
   for (const file of candidates) {
     try {
@@ -63,7 +75,7 @@ export function renderTerminalQr(text: string): string {
   qr.addData(text);
   qr.make();
   const n = qr.getModuleCount();
-  const quiet = 2;
+  const quiet = 4;
   const size = n + quiet * 2;
   const dark = (r: number, c: number) => {
     const rr = r - quiet;
@@ -79,7 +91,8 @@ export function renderTerminalQr(text: string): string {
       const bot = r + 1 < size ? dark(r + 1, c) : false;
       line += top && bot ? "█" : top ? "▀" : bot ? "▄" : " ";
     }
-    lines.push(line);
+    // Keep the code dark on light, including in dark terminal themes.
+    lines.push(process.stdout.isTTY ? "\x1b[30;107m" + line + "\x1b[0m" : line);
   }
   return lines.join("\n");
 }

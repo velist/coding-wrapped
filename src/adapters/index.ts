@@ -1,15 +1,20 @@
-import type { AdapterScan, ScanOptions } from "../types.js";
-import { claudeCodeAdapter } from "./claude-code.js";
+import type { AdapterScan, AgentAdapter, ScanOptions } from "../types.js";
+import { codebuddyAdapter, workbuddyAdapter } from "./buddy.js";
+import { claudeCodeAdapter, qoderAdapter } from "./claude-code.js";
 import { clineAdapter, rooAdapter } from "./cline-family.js";
 import { codexAdapter } from "./codex.js";
+import { copilotChatAdapter } from "./copilot-chat.js";
 import { copilotAdapter } from "./copilot.js";
 import { cursorAdapter } from "./cursor.js";
-import { geminiAdapter } from "./gemini.js";
+import { deepseekAdapter } from "./deepseek.js";
+import { antigravityAdapter, geminiAdapter } from "./gemini.js";
+import { hermesAdapter } from "./hermes.js";
 import { kimiAdapter } from "./kimi.js";
-import { opencodeAdapter } from "./opencode.js";
+import { kiloAdapter, opencodeAdapter } from "./opencode.js";
+import { openclawAdapter, piAdapter } from "./pi.js";
 import { qwenAdapter } from "./qwen.js";
 
-export const ADAPTERS = [
+export const ADAPTERS: AgentAdapter[] = [
   claudeCodeAdapter,
   codexAdapter,
   cursorAdapter,
@@ -20,21 +25,18 @@ export const ADAPTERS = [
   copilotAdapter,
   clineAdapter,
   rooAdapter,
+  kiloAdapter,
+  copilotChatAdapter,
+  antigravityAdapter,
+  deepseekAdapter,
+  openclawAdapter,
+  piAdapter,
+  hermesAdapter,
+  qoderAdapter,
+  codebuddyAdapter,
+  workbuddyAdapter,
 ];
 
 export function scanAll(options: ScanOptions): AdapterScan[] {
-  const results: AdapterScan[] = [];
-  let claudeCounted = false;
-  for (const adapter of ADAPTERS) {
-    const scan = adapter.scan({ ...options, claudeCounted });
-    results.push(scan);
-    if (adapter.id === "claude-code") {
-      claudeCounted = scan.sessions.some(
-        (session) =>
-          session.tokens.input + session.tokens.output + session.tokens.cacheRead + session.tokens.cacheWrite >
-          0,
-      );
-    }
-  }
-  return results;
+  return ADAPTERS.map((adapter) => adapter.scan(options));
 }

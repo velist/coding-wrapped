@@ -3,9 +3,13 @@
   const QR_URL = "https://github.com/velist/coding-wrapped";
   const state = {
     page: 0,
-    lang: localStorage.getItem("coding-wrapped-lang") || "zh",
+    lang: "zh",
     posterUrl: "",
   };
+  try {
+    if (localStorage.getItem("coding-wrapped-lang") === "en") state.lang = "en";
+  } catch { /* Private browsers can disable storage. */ }
+  const addresses = window.__LAN__ || [];
 
   const copy = {
     zh: {
@@ -15,8 +19,13 @@
       title: REPORT.year + " Coding Agent<br>年度盘点",
       sub: "Your year, printed on paper.",
       start: "揭开这张小票",
-      privacy: "100% 本地离线生成 · 数据未离开你的电脑",
-      empty: "这一年本地还没扫到 Coding Agent 记录。<br>可以先跑 <span class='mono'>npx coding-wrapped-2026 --demo</span> 预览。",
+      privacy: "本地生成 · 原始日志留在电脑上",
+      phone: "手机查看",
+      phoneTip: "手机连同一 Wi-Fi，用系统相机扫码。请保持电脑终端运行。",
+      changeIp: "选择电脑的 Wi-Fi 地址",
+      phoneHelp: "打不开时，试试其他地址或复制完整链接到浏览器。请检查 VPN、防火墙和访客网络隔离。",
+      close: "关闭",
+      empty: "这一年本地还没扫到 Coding Agent 记录。<br>在运行命令后加 <span class='mono'>--diagnose</span> 可核对各来源。",
       lead: "今年你和 AI 一起烧掉了",
       books: (n) => "≈ 写完 " + n + " 本《三体》",
       bill: (n) => "等效 API 账单 $" + n,
@@ -24,7 +33,7 @@
       qty: "QTY / DETAIL",
       favAgent: "最爱用的 Agent",
       favModel: "最喜欢的模型",
-      favModelNote: "陪你写代码最多的那位",
+      favModelNote: "按已标明模型的 Token 用量排名",
       late: "最晚一次对话",
       lateNote: "世界睡了，你还在改 Bug",
       eggs: "协作彩蛋",
@@ -42,7 +51,10 @@
       billNote: "按内置 2026 价目表离线估算，不是真实扣款。",
       prefKicker: "PREFERENCES · 口味鉴定",
       prefTitle: "你到底站哪边",
-      topModels: "TOP MODELS",
+      topModels: "模型用量",
+      unknown: "未标明模型",
+      noModel: "日志中缺少可归属到具体模型的 Token 用量。",
+      sessions: "次会话",
       rhythmKicker: "RHYTHM · 作息鉴定",
       rhythmTitle: "你几点还在<br>和 Agent 说话",
       streak: "最长连续开工",
@@ -62,13 +74,13 @@
       regen: "按当前语言重绘",
       scan: "扫码获取开源项目",
       coverage: "覆盖",
-      partial: "部分 Agent 本地没有 Token 计数，会话和作息仍已计入。",
+      partial: "部分记录缺少用量或无法读取。总量仅包含可读取的 Token。",
       nightLine: "世界睡了，你还在改 Bug",
       starPoster: "扫码生成你的年度小票 · 顺手点个 Star ⭐",
       starBtn: "喜欢的话去 GitHub 点个 Star ⭐",
       copyCmd: "复制命令",
       copied: "已复制",
-      hostedHint: "这是示例小票。在自己电脑上运行：",
+      hostedHint: "下载源码后，在项目目录运行",
       agentsN: (n) => "检出 " + n + " 个 Agent",
       serial: "NO.",
     },
@@ -79,8 +91,13 @@
       title: REPORT.year + " Coding Agent<br>Wrapped",
       sub: "Your year, printed on paper.",
       start: "Open the receipt",
-      privacy: "100% local · your data never left this machine",
-      empty: "No local Coding Agent logs showed up for this year.<br>Preview everything with <span class='mono'>npx coding-wrapped-2026 --demo</span>.",
+      privacy: "Generated locally · raw logs stay on your computer",
+      phone: "View on phone",
+      phoneTip: "Use your phone camera on the same Wi-Fi. Keep the terminal running.",
+      changeIp: "Computer’s Wi-Fi address",
+      phoneHelp: "Try another address or open the full link in your browser. Check VPN, firewall and guest network isolation.",
+      close: "Close",
+      empty: "No local Coding Agent logs showed up for this year.<br>Add <span class='mono'>--diagnose</span> to check each source.",
       lead: "You and the agents burned",
       books: (n) => "≈ " + n + " copies of a doorstop novel",
       bill: (n) => "API-equivalent bill $" + n,
@@ -88,7 +105,7 @@
       qty: "QTY / DETAIL",
       favAgent: "Favorite agent",
       favModel: "Favorite model",
-      favModelNote: "The one that sat with you the longest",
+      favModelNote: "By tokens with a recorded model",
       late: "Latest night session",
       lateNote: "The world slept. You kept shipping.",
       eggs: "Collab easter eggs",
@@ -106,7 +123,10 @@
       billNote: "Offline estimate from the built-in 2026 price table. Not a real invoice.",
       prefKicker: "PREFERENCES · HOUSE STYLE",
       prefTitle: "Where your loyalty landed",
-      topModels: "TOP MODELS",
+      topModels: "Models",
+      unknown: "Model not recorded",
+      noModel: "No token counts with a recorded model.",
+      sessions: "sessions",
       rhythmKicker: "RHYTHM · AFTER HOURS",
       rhythmTitle: "When you were still<br>talking to the agent",
       streak: "Longest streak",
@@ -126,13 +146,13 @@
       regen: "Redraw in this language",
       scan: "Scan for the open-source project",
       coverage: "Coverage",
-      partial: "Some agents keep no local token counts. Sessions and rhythm still count.",
+      partial: "Some records were unreadable or missing usage. Totals include only reported tokens.",
       nightLine: "The world slept. You kept shipping.",
       starPoster: "Scan to run yours · Star on GitHub ⭐",
       starBtn: "Enjoyed this? Star on GitHub ⭐",
       copyCmd: "Copy command",
       copied: "Copied",
-      hostedHint: "Sample receipt. Run this on your own machine:",
+      hostedHint: "Download the source and run in the project directory",
       agentsN: (n) => n + " agents detected",
       serial: "NO.",
     },
@@ -149,11 +169,13 @@
   const zh = () => state.lang === "zh";
 
   function fmtTokens(n) {
+    if (n >= 1e9) return (n / 1e9).toFixed(2).replace(/\.?0+$/, "") + "B";
     if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M";
     if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K";
     return String(Math.round(n));
   }
   function pct(n) { return Math.round((n || 0) * 100); }
+  function percent(n) { return n > 0 && !pct(n) ? "&lt;1%" : pct(n) + "%"; }
   function money(n) { return (Math.round((n || 0) * 100) / 100).toLocaleString("en-US"); }
 
   function qrSvg(text) {
@@ -194,7 +216,10 @@
   function hostedBar() {
     if (!window.__HOSTED__) return "";
     const c = t();
-    return '<div class="hosted-bar"><div><div class="hosted-hint">' + c.hostedHint + '</div><code>npx coding-wrapped-2026</code><code class="tarball-cmd">npx --yes https://github.com/velist/coding-wrapped/releases/download/v1.0.0/coding-wrapped-2026-1.0.0.tgz</code></div><button type="button" data-copy>' + c.copyCmd + '</button><a class="star-link" href="' + QR_URL + '" target="_blank" rel="noopener">' + c.starBtn + "</a></div>";
+    return '<div class="hosted-bar"><div><div class="hosted-hint">' + c.hostedHint +
+      '</div><code>npm ci\nnode dist/cli.js --lan</code></div><button type="button" data-copy>' +
+      c.copyCmd + '</button><a class="star-link" href="' + QR_URL + '" target="_blank" rel="noopener">' +
+      c.starBtn + "</a></div>";
   }
 
   function serialCode() {
@@ -218,7 +243,9 @@
       '<div class="privacy">● ' + c.privacy + "</div>" +
       "</div>" +
       '<div class="meta-strip"><div class="meta-row"><span>' + c.serial + " " + serialCode() + "</span><span>" + c.agentsN(count) + '</span></div><div class="barcode">' + barcodeHtml() + "</div></div>" +
-      '<button class="cta" type="button" data-start>' + c.start + "</button>"
+      '<div class="cover-actions"><button class="cta" type="button" data-start>' + c.start + "</button>" +
+      (addresses.length ? '<button class="cta phone" type="button" data-phone>' + c.phone + "</button>" : "") +
+      "</div>"
     );
   }
 
@@ -231,8 +258,10 @@
       '<div class="conv">' + c.books(REPORT.totals.booksSanti) + " ◆ " + c.bill(money(REPORT.totals.estimatedCostUsd)) + "</div></div>" +
       '<hr class="rule"><div class="items"><div class="hd"><span>' + c.items + "</span><span>" + c.qty + "</span></div>" +
       item("01", c.favAgent, fav ? fav.name : "—", fav ? c.share + " " + pct(fav.share) + "%" : "", true, fav ? fav.share : 0) +
-      item("02", c.favModel, REPORT.favoriteModel, "TOP MODEL", false, 0, c.favModelNote) +
-      item("03", c.late, REPORT.latestNight.dateLabel + " · " + REPORT.latestNight.timeLabel, "LATEST NIGHT", false, 0, c.lateNote) +
+      item("02", c.favModel, REPORT.favoriteModel, REPORT.topModels.length ? "TOP MODEL" : "", false, 0,
+        REPORT.topModels.length ? c.favModelNote : c.noModel) +
+      item("03", c.late, REPORT.latestNight.dateLabel + " · " + REPORT.latestNight.timeLabel, "LATEST NIGHT", false, 0,
+        REPORT.latestNight.at ? c.lateNote : "") +
       '<div class="item"><div class="no">04</div><div><div class="k">' + c.eggs + '</div><div class="note">' + c.eggsNote + '</div></div><div class="v"><b style="color:#1D6B4E">' + REPORT.politeCount + c.thanks + '</b><small style="color:#D94326;font-weight:600">' + REPORT.pushbackCount + c.push + "</small></div></div>" +
       "</div>"
     );
@@ -269,20 +298,29 @@
 
   function pagePrefs() {
     const c = t();
-    const bars = (REPORT.agentShares || []).map((a) =>
-      '<div class="share-row"><div class="lab"><span>' + a.name + "</span><span class='mono'>" + pct(a.share) + "%</span></div><div class='trackbar'><i style='width:" + pct(a.share) + "%'></i></div></div>"
+    const bars = REPORT.agentShares.map((a) => {
+      const detail = a.sessions + " " + c.sessions + (a.tokens ? " · " + fmtTokens(a.tokens) : "");
+      const share = a.tokens || !REPORT.totals.tokens ? percent(a.share) : "—";
+      return '<div class="share-row"><div class="lab"><span>' + a.name +
+        '</span><small>' + detail + '</small><span class="mono">' + share +
+        '</span></div><div class="trackbar"><i style="width:' + (a.share * 100) + '%"></i></div></div>';
+    }).join("");
+    const models = REPORT.topModels.map((m, i) =>
+      item(String(i + 1).padStart(2, "0"), m.name, fmtTokens(m.tokens), percent(m.share),
+        false, 0, (m.agents || []).join(" · "))
     ).join("");
-    const models = (REPORT.topModels || []).slice(0, 3).map((m, i) =>
-      item(String(i + 1).padStart(2, "0"), m.name, fmtTokens(m.tokens), pct(m.share) + "%")
-    ).join("");
+    const unassigned = REPORT.unattributedTokens
+      ? item("—", c.unknown, fmtTokens(REPORT.unattributedTokens), percent(REPORT.unattributedTokens / REPORT.totals.tokens)) : "";
     const badge = zh() ? REPORT.loyalty.zh : REPORT.loyalty.en;
     return receipt(
       chrome() +
       '<div class="mast"><div class="kicker">' + c.prefKicker + "</div><h1>" + c.prefTitle + "</h1></div>" +
-      bars +
-      '<div class="loyalty-wrap"><div class="loyalty">' + badge + "</div></div>" +
-      '<div class="hd" style="margin-top:16px"><span>' + c.topModels + "</span><span>TOKENS</span></div>" +
-      models
+      '<div class="rank-nav"><button type="button" data-rank="agents">Agent · ' + REPORT.agentShares.length +
+      '</button><button type="button" data-rank="models">' + c.topModels + ' · ' + REPORT.topModels.length + ' ↓</button></div>' +
+      '<div class="rankings" tabindex="0"><div id="agents">' + bars + "</div>" +
+      (bars ? '<div class="loyalty-wrap"><div class="loyalty">' + badge + "</div></div>" : "") +
+      '<div id="models" class="hd"><span>' + c.topModels + "</span><span>TOKENS</span></div>" +
+      (models || '<div class="empty">' + c.noModel + "</div>") + unassigned + "</div>"
     );
   }
 
@@ -297,7 +335,8 @@
       chrome() +
       '<div class="mast"><div class="kicker">' + c.rhythmKicker + "</div><h1>" + c.rhythmTitle + "</h1></div>" +
       '<div class="hours">' + hours + "</div>" +
-      '<div class="hero"><div class="num"><b style="font-size:42px">' + REPORT.latestNight.dateLabel + " · " + REPORT.latestNight.timeLabel + "</b></div><div class='lead'>" + c.nightLine + "</div></div>" +
+      '<div class="hero"><div class="num"><b style="font-size:42px">' + REPORT.latestNight.dateLabel + " · " + REPORT.latestNight.timeLabel +
+      "</b></div><div class='lead'>" + (REPORT.latestNight.at ? c.nightLine : c.late) + "</div></div>" +
       '<div class="metric-grid">' +
       metric(c.streak, REPORT.longestStreakDays + " " + c.days) +
       metric(c.busyDay, REPORT.busiestDay ? REPORT.busiestDay.date : "—") +
@@ -385,13 +424,21 @@
   }
 
   function bind() {
+    document.querySelectorAll("[data-phone]").forEach((btn) => btn.addEventListener("click", openPhone));
+    document.querySelectorAll("[data-rank]").forEach((btn) => btn.addEventListener("click", () => {
+      const target = document.getElementById(btn.dataset.rank);
+      target.parentElement.scrollTop = target.offsetTop;
+    }));
     document.querySelectorAll("[data-lang]").forEach((btn) => btn.addEventListener("click", toggleLang));
     document.querySelectorAll("[data-start]").forEach((btn) => btn.addEventListener("click", () => go(1)));
-    document.querySelectorAll("[data-copy]").forEach((btn) => btn.addEventListener("click", () => {
-      const text = "npx coding-wrapped-2026";
-      const done = () => { btn.textContent = t().copied; };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(done);
-      else done();
+    document.querySelectorAll("[data-copy]").forEach((btn) => btn.addEventListener("click", async () => {
+      const command = btn.closest(".hosted-bar").querySelector("code");
+      try {
+        await navigator.clipboard.writeText(command.textContent);
+        btn.textContent = t().copied;
+      } catch {
+        window.getSelection().selectAllChildren(command);
+      }
     }));
     const dl = document.getElementById("downloadPoster");
     const rd = document.getElementById("redrawPoster");
@@ -399,9 +446,35 @@
     if (rd) rd.addEventListener("click", drawPoster);
   }
 
+  function openPhone() {
+    const c = t();
+    const dialog = document.createElement("dialog");
+    dialog.className = "phone-card";
+    dialog.setAttribute("aria-label", c.phone);
+    dialog.innerHTML = '<form method="dialog"><h2>' + c.phone + '</h2><button aria-label="' + c.close +
+      '">×</button></form><p>' + c.phoneTip + '</p><div class="phone-qr"></div>' +
+      '<label>' + c.changeIp + '<select></select></label><a class="mono"></a><p>' + c.phoneHelp + "</p>";
+    const select = dialog.querySelector("select");
+    const link = dialog.querySelector("a");
+    for (const ip of addresses) select.add(new Option(ip, ip));
+    if (addresses.length === 1) select.parentElement.hidden = true;
+    function update() {
+      const url = new URL(location.href);
+      url.hostname = select.value;
+      link.href = url.href;
+      link.textContent = url.href;
+      dialog.querySelector(".phone-qr").innerHTML = qrSvg(url.href);
+    }
+    select.addEventListener("change", update);
+    dialog.addEventListener("close", () => dialog.remove());
+    update();
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
   function toggleLang() {
     state.lang = state.lang === "zh" ? "en" : "zh";
-    localStorage.setItem("coding-wrapped-lang", state.lang);
+    try { localStorage.setItem("coding-wrapped-lang", state.lang); } catch { /* Session only. */ }
     render();
   }
 
@@ -507,7 +580,7 @@
 
     const rows = [
       ["01", c.favAgent, REPORT.favoriteAgent ? REPORT.favoriteAgent.name : "—", REPORT.favoriteAgent ? c.share + " " + pct(REPORT.favoriteAgent.share) + "%" : ""],
-      ["02", c.favModel, REPORT.favoriteModel, "TOP MODEL"],
+      ["02", c.favModel, REPORT.favoriteModel, REPORT.topModels.length ? "TOP MODEL" : ""],
       ["03", c.late, REPORT.latestNight.dateLabel + " · " + REPORT.latestNight.timeLabel, "LATEST NIGHT"],
       ["04", c.eggs, REPORT.politeCount + c.thanks, REPORT.pushbackCount + c.push],
     ];
@@ -524,7 +597,7 @@
       ctx.fillText(row[1], 150, y);
       ctx.textAlign = "right";
       ctx.font = "600 32px 'JetBrains Mono', Menlo, monospace";
-      ctx.fillText(row[2], 984, y);
+      ctx.fillText(row[2], 984, y, 525);
       ctx.fillStyle = "#1D6B4E";
       ctx.font = "22px sans-serif";
       ctx.fillText(row[3], 984, y + 32);
@@ -628,19 +701,30 @@
   document.getElementById("prev").addEventListener("click", () => go(state.page - 1));
   document.getElementById("next").addEventListener("click", () => go(state.page + 1));
   window.addEventListener("keydown", (e) => {
+    if (document.querySelector("dialog[open]") || e.target.closest(".rankings")) return;
     if (e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === "PageDown") go(state.page + 1);
     if (e.key === "ArrowUp" || e.key === "ArrowLeft" || e.key === "PageUp") go(state.page - 1);
   });
-  let startY = 0;
+  let startY = null;
   const viewport = document.getElementById("viewport");
-  viewport.addEventListener("touchstart", (e) => { startY = e.touches[0].clientY; }, { passive: true });
+  function canScroll(target) {
+    const list = target.closest(".rankings");
+    return list && list.scrollHeight > list.clientHeight;
+  }
+  viewport.addEventListener("touchstart", (e) => {
+    startY = canScroll(e.target) ? null : e.touches[0].clientY;
+  }, { passive: true });
   viewport.addEventListener("touchend", (e) => {
+    if (startY == null) return;
     const dy = e.changedTouches[0].clientY - startY;
+    startY = null;
     if (dy < -40) go(state.page + 1);
     if (dy > 40) go(state.page - 1);
   });
   let dragY = null;
-  viewport.addEventListener("pointerdown", (e) => { dragY = e.clientY; });
+  viewport.addEventListener("pointerdown", (e) => {
+    dragY = e.pointerType === "touch" || canScroll(e.target) ? null : e.clientY;
+  });
   viewport.addEventListener("pointerup", (e) => {
     if (dragY == null) return;
     const dy = e.clientY - dragY;
@@ -649,5 +733,6 @@
     if (dy > 50) go(state.page - 1);
   });
 
+  window.addEventListener("resize", () => document.querySelectorAll("[data-receipt]").forEach(clipReceipt));
   render();
 })();

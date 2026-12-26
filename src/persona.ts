@@ -102,6 +102,15 @@ export function pickPersona(input: {
   streak: number;
   sessions: number;
 }): Persona {
+  if (!input.sessions) {
+    return {
+      id: "no-data",
+      zh: "暂无会话记录",
+      en: "No recorded sessions",
+      zhLine: "用 --diagnose 核对本地日志和统计年份。",
+      enLine: "Run --diagnose to check local logs and the selected year.",
+    };
+  }
   const scores: Record<string, number> = {
     "night-foreman":
       input.lateNightShare * 140 +
@@ -118,7 +127,7 @@ export function pickPersona(input: {
     streak: input.streak >= 10 ? 48 + input.streak : 0,
   };
   let best = PERSONAS[3];
-  let bestScore = -1;
+  let bestScore = 0;
   for (const persona of PERSONAS) {
     const score = scores[persona.id] ?? 0;
     if (score > bestScore) {

@@ -50,7 +50,7 @@ export function extractUserText(value: unknown, depth = 0): string {
   if (typeof value === "object") {
     const rec = value as Record<string, unknown>;
     const bits: string[] = [];
-    for (const key of ["text", "content", "message", "prompt", "input", "display"]) {
+    for (const key of ["text", "content", "message", "prompt", "input", "display", "parts"]) {
       if (key in rec) bits.push(extractUserText(rec[key], depth + 1));
     }
     return bits.join("\n");

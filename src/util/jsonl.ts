@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import zlib from "node:zlib";
 import { readBuffer, readText } from "./fs.js";
 
@@ -27,21 +28,44 @@ export function readJsonlFile(filePath: string): unknown[] {
   return parseJsonlText(text);
 }
 
-export function readMaybeZstdJsonl(filePath: string): unknown[] {
-  if (filePath.endsWith(".zst")) {
-    const buf = readBuffer(filePath);
-    if (!buf) return [];
-    const z = zlib as typeof zlib & {
-      zstdDecompressSync?: (input: Buffer) => Buffer;
-    };
-    if (typeof z.zstdDecompressSync !== "function") return [];
-    try {
-      return parseJsonlText(z.zstdDecompressSync(buf).toString("utf8"));
-    } catch {
-      return [];
-    }
+export function readMaybeZstdJsonl(filePath: string, warnings?: string[]): unknown[] {
+  if (!/\.zstd?$/.test(filePath)) return readJsonlFile(filePath);
+  const buf = readBuffer(filePath);
+  if (!buf) return [];
+  if (typeof zlib.zstdDecompressSync !== "function") {
+    const result = spawnSync("zstd", ["-dcq"], { input: buf, maxBuffer: 256 * 1024 * 1024 });
+    if (result.error) warnings?.push("zstd-unsupported");
+    else if (result.status !== 0) warnings?.push("zstd-unreadable");
+    return result.stdout ? parseJsonlText(result.stdout.toString("utf8")) : [];
   }
-  return readJsonlFile(filePath);
+
+  // DSH appends independent frames. Some Node releases decode just one per call.
+  const frames: Buffer[] = [];
+  let offset = 0;
+  try {
+    while (offset < buf.length) {
+      const frame = zlib.zstdDecompressSync(buf.subarray(offset), { info: true }) as unknown as {
+        buffer: Buffer; engine: { bytesWritten: number };
+      };
+      const consumed = frame.engine.bytesWritten;
+      if (!consumed) throw new Error("Incomplete zstd frame");
+      frames.push(frame.buffer);
+      offset += consumed;
+    }
+  } catch {
+    warnings?.push("zstd-unreadable");
+  }
+  return parseJsonlText(Buffer.concat(frames).toString("utf8"));
+}
+
+export function parseRecord(value: unknown): Record<string, unknown> | null {
+  if (value instanceof Uint8Array) value = Buffer.from(value).toString("utf8");
+  if (typeof value !== "string") return asRecord(value);
+  try {
+    return asRecord(JSON.parse(value.replace(/^\uFEFF/, "")));
+  } catch {
+    return null;
+  }
 }
 
 export function asRecord(value: unknown): Record<string, unknown> | null {

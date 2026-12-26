@@ -15,6 +15,7 @@ import { opencodeAdapter } from "../src/adapters/opencode.js";
 import { qwenAdapter } from "../src/adapters/qwen.js";
 import { assertReportPrivacy } from "../src/privacy.js";
 import { buildReport } from "../src/stats.js";
+import { AGENT_IDS } from "../src/types.js";
 import { tokenTotal } from "../src/util/time.js";
 import { makeSqlite, tempHome, write, writeJsonl } from "./helpers.js";
 
@@ -97,7 +98,8 @@ test("codex sums last_token_usage and ignores cumulative totals", () => {
   assert.equal(scan.sessions.length, 1);
   assert.equal(scan.sessions[0].tokens.input, 100);
   assert.equal(scan.sessions[0].tokens.cacheRead, 50);
-  assert.equal(scan.sessions[0].tokens.output, 17);
+  assert.equal(scan.sessions[0].tokens.output, 15);
+  assert.equal(tokenTotal(scan.sessions[0].tokens), 165);
   assert.equal(scan.sessions[0].model, "gpt-5.4");
   assert.equal(scan.sessions[0].pushback >= 1, true);
 });
@@ -154,13 +156,17 @@ test("cursor opens sqlite read-only, never reads ItemTable, and counts sessions 
   assert.equal(scan.sessions[0].prompts, 1);
   assert.equal(tokenTotal(scan.sessions[0].tokens), 0);
   const report = buildReport([scan], YEAR);
+  assert.equal(report.favoriteModel, "—");
+  assert.deepEqual(report.topModels, []);
+  assert.equal(report.agentShares[0].sessions, 1);
+  assert.equal(report.tokenDataPartial, true);
   const blob = JSON.stringify(report);
   assert.equal(blob.includes("SECRET_TOKEN_SHOULD_NEVER_LEAK"), false);
   assert.equal(blob.includes("please fix this error"), false);
   assert.equal(assertReportPrivacy(report).length, 0);
 });
 
-test("opencode reads sqlite messages and skips claude proxy turns when claude was counted", () => {
+test("independent OpenCode Claude calls still count alongside Claude Code", () => {
   const home = tempHome();
   const dbPath = path.join(home, ".local", "share", "opencode", "opencode.db");
   makeSqlite(dbPath, (db) => {
@@ -192,9 +198,11 @@ test("opencode reads sqlite messages and skips claude proxy turns when claude wa
       }),
     );
   });
-  const skipped = opencodeAdapter.scan({ home, year: YEAR, claudeCounted: true, ...linux });
-  assert.equal(skipped.sessions[0].tokens.input, 30);
-  const kept = opencodeAdapter.scan({ home, year: YEAR, claudeCounted: false, ...linux });
+  writeJsonl(path.join(home, ".claude", "projects", "p", "a.jsonl"), [
+    { type: "assistant", timestamp: "2026-07-03T10:00:00Z",
+      message: { model: "claude-opus-4-5", usage: { input_tokens: 30 } } },
+  ]);
+  const kept = scanAll({ home, year: YEAR, ...linux }).find((scan) => scan.id === opencodeAdapter.id)!;
   assert.equal(kept.sessions[0].tokens.input, 130);
 });
 
@@ -313,6 +321,9 @@ test("missing directories and corrupt files never throw", () => {
   const home = tempHome();
   write(path.join(home, ".claude", "projects", "x", "bad.jsonl"), "{nope\n");
   const scans = scanAll({ home, year: YEAR, platform: "linux", env: {} });
-  assert.equal(scans.length, 10);
+  assert.deepEqual(scans.map((scan) => scan.id), [...AGENT_IDS]);
+  const report = buildReport(scans, YEAR);
+  assert.deepEqual(report.agentsDetected, []);
+  assert.equal(report.persona.id, "no-data");
   for (const scan of scans) assert.equal(Array.isArray(scan.sessions), true);
 });

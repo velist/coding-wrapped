@@ -1,211 +1,155 @@
 import path from "node:path";
-import type { AgentAdapter, ScanOptions, SessionRecord } from "../types.js";
-import { isDir, isFile, listDir, readText, walkFiles } from "../util/fs.js";
-import { asRecord, num, readJsonlFile, str } from "../util/jsonl.js";
-import { countPhrases, extractUserText } from "../util/phrases.js";
+import type { AdapterScan, AgentAdapter, ScanOptions, SessionRecord } from "../types.js";
+import { isDir, readText, walkFiles } from "../util/fs.js";
+import { asRecord, num, parseRecord, readJsonlFile, str } from "../util/jsonl.js";
 import { cursorStateDb } from "../util/paths.js";
-import { openReadonlySqlite, tableExists } from "../util/sqlite.js";
-import { inYear, parseTime } from "../util/time.js";
-import { addUsage, makeSession, noteCoverage, safeScan, touch } from "./common.js";
+import { scanDatabase, tableExists } from "../util/sqlite.js";
+import { inYear, parseTime, tokenTotal } from "../util/time.js";
+import { addPrompt, addUsage, makeSession, messageUsage, safeScan, touch } from "./common.js";
 
-function decodeValue(value: unknown): unknown {
-  if (typeof value === "string") {
-    try {
-      return JSON.parse(value);
-    } catch {
-      return value;
+function ingest(
+  session: SessionRecord,
+  row: Record<string, unknown>,
+  fallback: number | null,
+  year: number,
+) {
+  const msg = asRecord(row.message) ?? row;
+  const at = parseTime(row.timestamp ?? row.createdAt ?? row.ts ?? msg.createdAt ?? msg.timestamp) ?? fallback;
+  if (!at || !inYear(at, year)) return;
+  const role = str(row.role) || str(msg.role);
+  if (role === "user" || row.type === 1) {
+    addPrompt(session, row.text ?? row.richText ?? msg);
+  } else if (role === "assistant" || row.type === 2 || row.tokenCount) {
+    const count = asRecord(row.tokenCount ?? msg.usage ?? row.usage);
+    const model = str(count?.model) || str(asRecord(row.modelInfo)?.modelName) ||
+      str(msg.model) || str(row.model);
+    if (count) {
+      const usage = "inputTokens" in count || "outputTokens" in count ? {
+        input: num(count.inputTokens),
+        output: num(count.outputTokens),
+        cacheRead: 0,
+        cacheWrite: 0,
+      } : messageUsage(count);
+      if (usage) addUsage(session, usage, model);
     }
-  }
-  if (value instanceof Uint8Array) {
-    try {
-      return JSON.parse(Buffer.from(value).toString("utf8"));
-    } catch {
-      return null;
-    }
-  }
-  return value;
+    session.turns += 1;
+  } else return;
+  touch(session, at);
 }
 
-function scanIde(options: ScanOptions, scan: ReturnType<typeof safeScan>, seen: Set<string>) {
-  const dbPath = cursorStateDb(options.home, options.platform ?? process.platform, options.env ?? process.env);
-  if (!isFile(dbPath)) return;
-  const db = openReadonlySqlite(dbPath);
-  if (!db) {
-    scan.warnings.push("cursor-db-unreadable");
-    return;
-  }
-  try {
+function scanIde(options: ScanOptions, scan: AdapterScan, sessions: Map<string, SessionRecord>) {
+  const dbPath = cursorStateDb(options.home, options.platform ?? process.platform, options.env ?? {});
+  scanDatabase(dbPath, scan, (db) => {
     if (!tableExists(db, "cursorDiskKV")) return;
-    scan.detected = true;
-    // Never read ItemTable: it can hold auth tokens.
-    const composers = db
-      .prepare("SELECT key, value FROM cursorDiskKV WHERE key LIKE 'composerData:%'")
-      .all() as { key: string; value: unknown }[];
-    for (const row of composers) {
-      const data = asRecord(decodeValue(row.value));
+    // Limit queries to conversations. ItemTable contains unrelated authentication data.
+    const composers = db.prepare("SELECT key, value FROM cursorDiskKV WHERE key GLOB 'composerData:*'");
+    const bubbles = db.prepare("SELECT key, value FROM cursorDiskKV WHERE key >= ? AND key < ?");
+    for (const row of composers.iterate()) {
+      const data = parseRecord(row.value);
       if (!data) continue;
-      const id = str(data.composerId) || row.key.slice("composerData:".length);
-      const created = parseTime(data.createdAt) ?? parseTime(data.lastUpdatedAt);
-      const updated = parseTime(data.lastUpdatedAt) ?? created;
-      if (!created && !updated) continue;
-      const stamps = [created, updated].filter((ms): ms is number => ms != null);
-      if (!stamps.some((ms) => inYear(ms, options.year))) continue;
-      const session = makeSession("cursor", id, created ?? updated ?? 0);
-      const modelConfig = asRecord(data.modelConfig);
-      session.model = str(modelConfig?.modelName) || str(data.model) || "cursor";
-      const headers = Array.isArray(data.fullConversationHeadersOnly)
-        ? data.fullConversationHeadersOnly
-        : [];
-      for (const header of headers) {
-        const h = asRecord(header);
-        if (!h) continue;
-        if (num(h.type) === 1) session.prompts += 1;
-        session.turns += 1;
+      const id = str(data.composerId) || str(row.key).slice("composerData:".length);
+      const created = parseTime(data.createdAt);
+      const updated = parseTime(data.lastUpdatedAt);
+      const fallback = created ?? updated;
+      const session = makeSession("cursor", id, 0);
+      const headers = new Map<string, Record<string, unknown>>();
+      if (Array.isArray(data.fullConversationHeadersOnly)) {
+        for (const item of data.fullConversationHeadersOnly) {
+          const header = asRecord(item);
+          if (header) headers.set(str(header.bubbleId) || String(headers.size), header);
+        }
       }
-      if (created) touch(session, created);
-      if (updated) touch(session, updated);
-      noteCoverage(scan, created);
-      noteCoverage(scan, updated);
-
-      const bubbles = db
-        .prepare("SELECT key, value FROM cursorDiskKV WHERE key LIKE ?")
-        .all(`bubbleId:${id}:%`) as { key: string; value: unknown }[];
-      for (const bubbleRow of bubbles) {
-        const bubble = asRecord(decodeValue(bubbleRow.value));
+      const prefix = "bubbleId:" + id;
+      for (const row of bubbles.iterate(prefix + ":", prefix + ";")) {
+        const bubble = parseRecord(row.value);
         if (!bubble) continue;
-        const at = parseTime(bubble.createdAt) ?? parseTime(bubble.timestamp);
-        if (at && inYear(at, options.year)) {
-          touch(session, at);
-          noteCoverage(scan, at);
-        }
-        const tokenCount = asRecord(bubble.tokenCount);
-        const input = num(tokenCount?.inputTokens);
-        const output = num(tokenCount?.outputTokens);
-        if (input || output) {
-          addUsage(session, { input, output, cacheRead: 0, cacheWrite: 0 });
-        }
-        if (num(bubble.type) === 1) {
-          const text = extractUserText(bubble.text ?? bubble.richText);
-          const phrases = countPhrases(text);
-          session.polite += phrases.polite;
-          session.pushback += phrases.pushback;
-        }
+        const key = str(row.key).slice(prefix.length + 1);
+        ingest(session, { ...headers.get(key), ...bubble }, fallback, options.year);
+        headers.delete(key);
       }
-      scan.sessions.push(session);
-      seen.add(id);
+      for (const header of headers.values()) ingest(session, header, fallback, options.year);
+      if (!session.activity.length && !(data.conversationState && created && updated && updated > created)) continue;
+      if (created && inYear(created, options.year)) touch(session, created);
+      if (updated && inYear(updated, options.year)) touch(session, updated);
+      if (session.activity.length) sessions.set(id, session);
     }
-  } finally {
-    db.close();
-  }
+  });
 }
 
-function scanCli(options: ScanOptions, scan: ReturnType<typeof safeScan>, seen: Set<string>) {
-  const chats = path.join(options.home, ".cursor", "chats");
-  const projects = path.join(options.home, ".cursor", "projects");
-  if (isDir(chats)) {
-    scan.detected = true;
-    for (const workspace of listDir(chats)) {
-      const workspaceDir = path.join(chats, workspace);
-      if (!isDir(workspaceDir)) continue;
-      for (const sessionId of listDir(workspaceDir)) {
-        const dir = path.join(workspaceDir, sessionId);
-        if (!isDir(dir) || seen.has(sessionId)) continue;
-        const metaRaw = readText(path.join(dir, "meta.json"));
-        let created: number | null = null;
-        if (metaRaw) {
-          try {
-            const meta = asRecord(JSON.parse(metaRaw));
-            created = parseTime(meta?.createdAt) ?? parseTime(meta?.created) ?? parseTime(meta?.timestamp);
-          } catch {
-            created = null;
-          }
+function scanCli(root: string, options: ScanOptions, scan: AdapterScan, sessions: Map<string, SessionRecord>) {
+  const chats = path.join(root, "chats");
+  const created = new Map<string, number>();
+  if (isDir(chats)) scan.detected = true;
+  for (const file of walkFiles(chats, (_f, name) => name === "store.db" || name === "meta.json", 3)) {
+    const id = path.basename(path.dirname(file));
+    if (file.endsWith("meta.json")) {
+      const meta = parseRecord(readText(file));
+      const at = parseTime(meta?.createdAt ?? meta?.created ?? meta?.timestamp);
+      if (at) created.set(id, at);
+      continue;
+    }
+    scanDatabase(file, scan, (db) => {
+      let key = id;
+      if (tableExists(db, "meta")) {
+        const row = asRecord(db.prepare("SELECT CAST(value AS TEXT) AS value FROM meta WHERE key = '0'").get());
+        const raw = str(row?.value);
+        const meta = parseRecord(/^[a-f0-9]+$/i.test(raw) ? Buffer.from(raw, "hex") : raw);
+        key = str(meta?.agentId) || id;
+        const at = parseTime(meta?.createdAt);
+        if (at) created.set(key, at);
+      }
+      const session = makeSession("cursor", key, 0);
+      if (tableExists(db, "messages")) {
+        for (const row of db.prepare("SELECT * FROM messages").iterate()) {
+          ingest(session, row, created.get(key) ?? null, options.year);
         }
-        const store = path.join(dir, "store.db");
-        const session = makeSession("cursor", sessionId, created ?? 0);
-        if (isFile(store)) {
-          const db = openReadonlySqlite(store);
-          if (db) {
-            try {
-              // Best-effort: some CLI stores keep a messages table; ignore unknown schemas.
-              if (tableExists(db, "messages")) {
-                const rows = db.prepare("SELECT * FROM messages").all() as Record<string, unknown>[];
-                for (const row of rows) {
-                  const at = parseTime(row.createdAt ?? row.timestamp ?? row.ts);
-                  if (at) {
-                    if (!created) created = at;
-                    if (inYear(at, options.year)) touch(session, at);
-                  }
-                  const role = str(row.role);
-                  if (role === "user") {
-                    session.prompts += 1;
-                    const phrases = countPhrases(extractUserText(row.content ?? row.text));
-                    session.polite += phrases.polite;
-                    session.pushback += phrases.pushback;
-                  }
-                  session.turns += 1;
-                }
-              }
-            } catch {
-              scan.warnings.push("cursor-cli-store-skipped");
-            } finally {
-              db.close();
-            }
-          }
-        }
-        if (created && inYear(created, options.year)) {
-          touch(session, created);
-          noteCoverage(scan, created);
-          scan.sessions.push(session);
-          seen.add(sessionId);
-        } else if (session.activity.some((ms) => inYear(ms, options.year))) {
-          scan.sessions.push(session);
-          seen.add(sessionId);
+      } else if (tableExists(db, "blobs")) {
+        const blobs = db.prepare("SELECT data FROM blobs WHERE substr(CAST(data AS TEXT), 1, 1) = '{'");
+        for (const row of blobs.iterate()) {
+          const data = parseRecord(row.data);
+          if (data) ingest(session, data, created.get(key) ?? null, options.year);
         }
       }
-    }
+      keepBest(sessions, session);
+    });
   }
 
-  const transcripts = walkFiles(
-    projects,
-    (full, name) => name.endsWith(".jsonl") && full.includes(`${path.sep}agent-transcripts${path.sep}`),
-    6,
-  );
+  const transcripts = walkFiles(path.join(root, "projects"),
+    (file, name) => name.endsWith(".jsonl") && file.includes(path.sep + "agent-transcripts" + path.sep), 6);
   if (transcripts.length) scan.detected = true;
   for (const file of transcripts) {
     const id = path.basename(file, ".jsonl");
-    if (seen.has(id)) continue;
     const session = makeSession("cursor", id, 0);
+    const fallback = created.get(id) ?? sessions.get(id)?.startedAt ?? null;
     for (const row of readJsonlFile(file)) {
-      const rec = asRecord(row);
-      if (!rec) continue;
-      const at = parseTime(rec.timestamp) ?? parseTime(asRecord(rec.message)?.createdAt);
-      if (str(rec.role) === "user") {
-        session.prompts += 1;
-        const phrases = countPhrases(extractUserText(rec.message ?? rec));
-        session.polite += phrases.polite;
-        session.pushback += phrases.pushback;
-      }
-      session.turns += 1;
-      if (at && inYear(at, options.year)) {
-        touch(session, at);
-        noteCoverage(scan, at);
-      }
+      const data = asRecord(row);
+      if (data) ingest(session, data, fallback, options.year);
     }
-    if (session.activity.length) {
-      scan.sessions.push(session);
-      seen.add(id);
-    }
+    keepBest(sessions, session);
+  }
+}
+
+// IDE, CLI and exported transcripts often describe the same conversation.
+function keepBest(sessions: Map<string, SessionRecord>, session: SessionRecord) {
+  if (!session.activity.length) return;
+  const old = sessions.get(session.sessionKey);
+  if (!old || tokenTotal(session.tokens) > tokenTotal(old.tokens) ||
+      (!tokenTotal(old.tokens) && session.prompts > old.prompts)) {
+    sessions.set(session.sessionKey, session);
   }
 }
 
 export const cursorAdapter: AgentAdapter = {
   id: "cursor",
   label: "Cursor",
-  scan(options: ScanOptions) {
+  scan(options) {
     return safeScan("cursor", options, (scan) => {
-      const seen = new Set<string>();
-      scanIde(options, scan, seen);
-      scanCli(options, scan, seen);
+      const sessions = new Map<string, SessionRecord>();
+      scanIde(options, scan, sessions);
+      const roots = new Set([options.env?.CURSOR_CONFIG_DIR || path.join(options.home, ".cursor")]);
+      if (options.env?.XDG_CONFIG_HOME) roots.add(path.join(options.env.XDG_CONFIG_HOME, "cursor"));
+      for (const root of roots) scanCli(root, options, scan, sessions);
+      for (const session of sessions.values()) scan.sessions.push(session);
     });
   },
 };

@@ -1,6 +1,6 @@
 {
   "name": "coding-wrapped-2026",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "100% local, zero-network 2026 Coding Agent year-end review. Scans local session logs and prints a swipeable H5 receipt plus a 9:16 share poster.",
   "type": "module",
   "license": "MIT",
