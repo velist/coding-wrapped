@@ -135,7 +135,8 @@ h1, h2 { font-family: "Noto Serif CJK SC", "Songti SC", serif; font-weight: 900;
   margin: 10px 0 2px; padding: 8px 0 2px; border-bottom: 1px dashed rgba(26,25,23,.22);
   font-size: 11px;
 }
-.hosted-bar code { font-family: "JetBrains Mono", Menlo, monospace; font-size: 11px; }
+.hosted-bar code { display: block; font-family: "JetBrains Mono", Menlo, monospace; font-size: 11px; word-break: break-all; }
+.hosted-bar .tarball-cmd { margin-top: 3px; color: #66625A; font-size: 9px; }
 .hosted-hint { color: #66625A; font-size: 10px; margin-bottom: 2px; }
 .hosted-bar button, .star-link {
   border: 1px solid #1A1917; background: transparent; color: #1A1917;

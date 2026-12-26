@@ -3,7 +3,7 @@
 如果这张年度小票帮到你，欢迎去 GitHub 点个 Star ⭐  
 [github.com/velist/coding-wrapped](https://github.com/velist/coding-wrapped)
 
-`npx github:velist/coding-wrapped`：100% 本地、零网络、零遥测的 2026 Coding Agent 年度盘点。
+`npx coding-wrapped-2026`：100% 本地、零网络、零遥测的 2026 Coding Agent 年度盘点。
 
 它只读你电脑上的会话日志，在本机拉起一张可滑动的 8 页 H5 小票，并生成可下载的 9:16 PNG 海报。二维码在浏览器里离线生成，指向开源仓库。
 
@@ -11,10 +11,20 @@ English: [README.en.md](./README.en.md)
 
 ## 快速开始
 
+npm 发布后：
+
 ```bash
-npx github:velist/coding-wrapped
-npx github:velist/coding-wrapped --lan
-npx github:velist/coding-wrapped --demo
+npx coding-wrapped-2026
+npx coding-wrapped-2026 --lan
+npx coding-wrapped-2026 --demo
+```
+
+GitHub Release 预构建包（无需本地编译，也不会触发 npm 的 `EALLOWGIT`）：
+
+```bash
+npx --yes https://github.com/velist/coding-wrapped/releases/download/v1.0.0/coding-wrapped-2026-1.0.0.tgz
+npx --yes https://github.com/velist/coding-wrapped/releases/download/v1.0.0/coding-wrapped-2026-1.0.0.tgz --lan
+npx --yes https://github.com/velist/coding-wrapped/releases/download/v1.0.0/coding-wrapped-2026-1.0.0.tgz --demo
 ```
 
 `--lan`：请确保手机和电脑连接同一个 Wi-Fi / 局域网后再扫码。

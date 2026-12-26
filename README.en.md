@@ -3,7 +3,7 @@
 If this year-end receipt helped, star the repo ⭐  
 [github.com/velist/coding-wrapped](https://github.com/velist/coding-wrapped)
 
-`npx github:velist/coding-wrapped` is a 100% local, zero-network, zero-telemetry 2026 year-end review for Coding Agents.
+`npx coding-wrapped-2026` is a 100% local, zero-network, zero-telemetry 2026 year-end review for Coding Agents.
 
 It reads session logs already on your machine, opens an 8-page swipeable H5 receipt in the browser, and builds a downloadable 9:16 PNG poster. The QR code is generated offline and points to the open-source repo.
 
@@ -11,10 +11,20 @@ It reads session logs already on your machine, opens an 8-page swipeable H5 rece
 
 ## Quick start
 
+After the npm publish:
+
 ```bash
-npx github:velist/coding-wrapped
-npx github:velist/coding-wrapped --lan
-npx github:velist/coding-wrapped --demo
+npx coding-wrapped-2026
+npx coding-wrapped-2026 --lan
+npx coding-wrapped-2026 --demo
+```
+
+Prebuilt GitHub Release tarball (no local build, and no npm `EALLOWGIT` block):
+
+```bash
+npx --yes https://github.com/velist/coding-wrapped/releases/download/v1.0.0/coding-wrapped-2026-1.0.0.tgz
+npx --yes https://github.com/velist/coding-wrapped/releases/download/v1.0.0/coding-wrapped-2026-1.0.0.tgz --lan
+npx --yes https://github.com/velist/coding-wrapped/releases/download/v1.0.0/coding-wrapped-2026-1.0.0.tgz --demo
 ```
 
 `--lan`: Make sure your phone and computer are on the same Wi-Fi / local network before scanning.

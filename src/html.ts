@@ -48,7 +48,7 @@ export function renderHtml(report: WrappedReport, options: HtmlOptions = {}): st
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${report.year} Coding Agent Wrapped</title>
-<meta name="description" content="2026 Coding Agent year-end receipt. Preview the demo, then run npx github:velist/coding-wrapped locally.">
+<meta name="description" content="2026 Coding Agent year-end receipt. Preview the demo, then run npx coding-wrapped-2026 locally.">
 ${preview}<style>${css}</style>
 </head>
 <body>

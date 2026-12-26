@@ -55,9 +55,13 @@ function helpText(): string {
   return `coding-wrapped — 100% local 2026 Coding Agent year-end review
 
 Usage:
-  npx github:velist/coding-wrapped [options]
-  npx github:velist/coding-wrapped --lan   (same Wi-Fi / LAN required)
-  npx github:velist/coding-wrapped --demo
+  npx coding-wrapped-2026 [options]
+  npx coding-wrapped-2026 --lan   (same Wi-Fi / LAN required)
+  npx coding-wrapped-2026 --demo
+
+  npx --yes https://github.com/velist/coding-wrapped/releases/download/v1.0.0/coding-wrapped-2026-1.0.0.tgz
+  npx --yes https://github.com/velist/coding-wrapped/releases/download/v1.0.0/coding-wrapped-2026-1.0.0.tgz --lan   (same Wi-Fi / LAN required)
+  npx --yes https://github.com/velist/coding-wrapped/releases/download/v1.0.0/coding-wrapped-2026-1.0.0.tgz --demo
 
 Options:
   --demo           Load sample 2026 data (示例数据 / DEMO DATA)
