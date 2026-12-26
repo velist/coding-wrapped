@@ -3,7 +3,7 @@
 If this year-end receipt helped, star the repo ⭐  
 [github.com/velist/coding-wrapped](https://github.com/velist/coding-wrapped)
 
-`npx coding-wrapped` is a 100% local, zero-network, zero-telemetry 2026 year-end review for Coding Agents.
+`npx github:velist/coding-wrapped` is a 100% local, zero-network, zero-telemetry 2026 year-end review for Coding Agents.
 
 It reads session logs already on your machine, opens an 8-page swipeable H5 receipt in the browser, and builds a downloadable 9:16 PNG poster. The QR code is generated offline and points to the open-source repo.
 
@@ -12,9 +12,9 @@ It reads session logs already on your machine, opens an 8-page swipeable H5 rece
 ## Quick start
 
 ```bash
-npx coding-wrapped
-npx coding-wrapped --lan
-npx coding-wrapped --demo
+npx github:velist/coding-wrapped
+npx github:velist/coding-wrapped --lan
+npx github:velist/coding-wrapped --demo
 ```
 
 - The default bind address is `127.0.0.1`.

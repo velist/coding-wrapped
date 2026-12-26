@@ -3,7 +3,7 @@
 如果这张年度小票帮到你，欢迎去 GitHub 点个 Star ⭐  
 [github.com/velist/coding-wrapped](https://github.com/velist/coding-wrapped)
 
-`npx coding-wrapped`：100% 本地、零网络、零遥测的 2026 Coding Agent 年度盘点。
+`npx github:velist/coding-wrapped`：100% 本地、零网络、零遥测的 2026 Coding Agent 年度盘点。
 
 它只读你电脑上的会话日志，在本机拉起一张可滑动的 8 页 H5 小票，并生成可下载的 9:16 PNG 海报。二维码在浏览器里离线生成，指向开源仓库。
 
@@ -12,9 +12,9 @@ English: [README.en.md](./README.en.md)
 ## 快速开始
 
 ```bash
-npx coding-wrapped
-npx coding-wrapped --lan
-npx coding-wrapped --demo
+npx github:velist/coding-wrapped
+npx github:velist/coding-wrapped --lan
+npx github:velist/coding-wrapped --demo
 ```
 
 - 默认只绑定 `127.0.0.1`。

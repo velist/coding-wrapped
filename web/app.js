@@ -16,7 +16,7 @@
       sub: "Your year, printed on paper.",
       start: "揭开这张小票",
       privacy: "100% 本地离线生成 · 数据未离开你的电脑",
-      empty: "这一年本地还没扫到 Coding Agent 记录。<br>可以先跑 <span class='mono'>npx coding-wrapped --demo</span> 预览。",
+      empty: "这一年本地还没扫到 Coding Agent 记录。<br>可以先跑 <span class='mono'>npx github:velist/coding-wrapped --demo</span> 预览。",
       lead: "今年你和 AI 一起烧掉了",
       books: (n) => "≈ 写完 " + n + " 本《三体》",
       bill: (n) => "等效 API 账单 $" + n,
@@ -80,7 +80,7 @@
       sub: "Your year, printed on paper.",
       start: "Open the receipt",
       privacy: "100% local · your data never left this machine",
-      empty: "No local Coding Agent logs showed up for this year.<br>Preview everything with <span class='mono'>npx coding-wrapped --demo</span>.",
+      empty: "No local Coding Agent logs showed up for this year.<br>Preview everything with <span class='mono'>npx github:velist/coding-wrapped --demo</span>.",
       lead: "You and the agents burned",
       books: (n) => "≈ " + n + " copies of a doorstop novel",
       bill: (n) => "API-equivalent bill $" + n,
@@ -194,7 +194,7 @@
   function hostedBar() {
     if (!window.__HOSTED__) return "";
     const c = t();
-    return '<div class="hosted-bar"><div><div class="hosted-hint">' + c.hostedHint + '</div><code>npx coding-wrapped</code></div><button type="button" data-copy>' + c.copyCmd + '</button><a class="star-link" href="' + QR_URL + '" target="_blank" rel="noopener">' + c.starBtn + "</a></div>";
+    return '<div class="hosted-bar"><div><div class="hosted-hint">' + c.hostedHint + '</div><code>npx github:velist/coding-wrapped</code></div><button type="button" data-copy>' + c.copyCmd + '</button><a class="star-link" href="' + QR_URL + '" target="_blank" rel="noopener">' + c.starBtn + "</a></div>";
   }
 
   function serialCode() {
@@ -388,7 +388,7 @@
     document.querySelectorAll("[data-lang]").forEach((btn) => btn.addEventListener("click", toggleLang));
     document.querySelectorAll("[data-start]").forEach((btn) => btn.addEventListener("click", () => go(1)));
     document.querySelectorAll("[data-copy]").forEach((btn) => btn.addEventListener("click", () => {
-      const text = "npx coding-wrapped";
+      const text = "npx github:velist/coding-wrapped";
       const done = () => { btn.textContent = t().copied; };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(done);
       else done();
