@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { WrappedReport } from "./types.js";
 import { assertReportPrivacy } from "./privacy.js";
+import { composeReceipt } from "./receipt.js";
 
 export interface HtmlOptions {
   hosted?: boolean;
@@ -34,6 +35,7 @@ export function renderHtml(report: WrappedReport, options: HtmlOptions = {}): st
   const app = fs.readFileSync(findFile("web/app.js"), "utf8");
   const qr = fs.readFileSync(findFile("vendor/qrcode.js"), "utf8");
   const payload = JSON.stringify(report).replace(/</g, "\\u003c");
+  const receipt = JSON.stringify({ zh: composeReceipt(report, "zh"), en: composeReceipt(report, "en") }).replace(/</g, "\\u003c");
   const hosted = options.hosted ? "true" : "false";
   const lan = JSON.stringify(options.lanAddresses ?? []).replace(/</g, "\\u003c");
   const preview = options.hosted
@@ -74,6 +76,7 @@ ${preview}<style>${css}</style>
 </div>
 <script>${qr}</script>
 <script>window.__WRAPPED__ = ${payload}; window.__HOSTED__ = ${hosted}; window.__LAN__ = ${lan};</script>
+<script>window.__RECEIPT__ = ${receipt};</script>
 <script>${app}</script>
 </body>
 </html>`;

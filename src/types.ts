@@ -119,7 +119,7 @@ export interface Persona {
   en: string;
   zhLine: string;
   enLine: string;
-  also?: Pick<Persona, "id" | "zh" | "en">[];
+  also?: Omit<Persona, "also">[];
 }
 
 export interface WrappedReport {
@@ -163,6 +163,8 @@ export interface WrappedReport {
   politeCount: number;
   pushbackCount: number;
   avgTurnsPerSession: number;
+  /** Only sessions for which both halves of the conversation were available. */
+  pairedDialogue?: { prompts: number; turns: number };
   longestSession: { turns: number; minutes: number } | null;
   persona: Persona;
   tokenDataPartial: boolean;

@@ -8,7 +8,7 @@ export function demoReport(year = 2026): WrappedReport {
     generatedAt: new Date().toISOString(),
     coverageStart: `${year}-01-06`,
     coverageEnd: `${year}-12-18`,
-    coverageNoteZh: "示例数据覆盖全年节奏，方便预览全部 8 页和海报导出。",
+    coverageNoteZh: "示例数据覆盖全年节奏，方便预览全部 9 页和海报导出。",
     coverageNoteEn: "Demo data spans a full-year rhythm so every page and the poster can be previewed.",
     agentsDetected: [
       { id: "claude-code", label: "Claude Code" },

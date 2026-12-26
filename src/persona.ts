@@ -1,4 +1,5 @@
 import type { LoyaltyBadge, Persona, WrappedReport } from "./types.js";
+import { spanAside, streakAside } from "./receipt.js";
 
 type Receipt = Omit<WrappedReport, "loyalty" | "persona">;
 type Dialogue = Pick<Receipt["totals"], "prompts" | "turns">;
@@ -36,8 +37,8 @@ function everydayPersona(report: Receipt): Persona {
   }
   if (sessions <= 3) {
     return {
-      id: "trial", zh: "新店试营业", en: "Soft Opening",
-      zhLine: tally + (sessions === 1 ? "。主打一个精准出手。" : "。账本刚开张，明年接着记。"),
+      id: "trial", zh: "新人专享", en: "First Order",
+      zhLine: tally + (sessions === 1 ? "。一单定胜负。" : "。新人券用上了，正餐明年见。"),
       enLine: `${sessions} recorded ${sessions === 1 ? "session" : "sessions"}. The ink is still fresh.`,
     };
   }
@@ -49,9 +50,9 @@ function everydayPersona(report: Receipt): Persona {
     };
   }
   return {
-    id: "steady", zh: "稳定输出", en: "Steady Regular",
-    zhLine: tally + "。一笔一笔，也攒了这么长一张。",
-    enLine: `${sessions} sessions. One line at a time, that receipt got long.`,
+    id: "steady", zh: "家常便饭", en: "House Regular",
+    zhLine: tally + "。AI 这顿饭，吃成了家常便饭。",
+    enLine: `${sessions} sessions. AI made it onto the regular menu.`,
   };
 }
 
@@ -71,25 +72,32 @@ export function pickPersona(report: Receipt, paired: Dialogue = report.totals): 
     const bonus = night.hour != null && night.hour >= 1 && night.hour <= 5 ? 10 : 0;
     const nightPct = Math.round(nightShare * 100);
     const latest = `${night.dateLabel} ${night.timeLabel}`;
-    const aside = night.hour === 23 ? `差 ${60 - Number(night.timeLabel.slice(-2))} 分钟就跨日。` : "小票先困了。";
+    const aside = night.hour === 22 ? "夜宵档刚开张，你就到了。"
+      : night.hour === 23 ? `差 ${60 - Number(night.timeLabel.slice(-2))} 分钟就跨日，卡点下单。`
+      : night.hour === 0 ? "日期刚翻页，夜宵就上桌了。"
+      : night.hour === 5 ? "早餐铺还没开张，你先开了。"
+      : night.hour === 4 ? "早餐铺都开始和面了。"
+      : night.hour && night.hour <= 2 ? "这个点点外卖，都要加夜间配送费。"
+      : "这个点，烧烤摊都在收桌了。";
     add(score(nightShare, 0.25, 0.6, 70) + bonus, {
-      id: "night-foreman", zh: "深夜营业中", en: "Open Late",
-      zhLine: `夜间记录占 ${nightPct}%，最晚一笔 ${latest}。${aside}`,
-      enLine: `${nightPct}% of activity after hours. Latest entry at ${latest}. Even the receipt got sleepy.`,
+      id: "night-foreman", zh: "夜宵常客", en: "Late-Night Regular",
+      zhLine: `夜间记录占 ${nightPct}%，最晚一单 ${latest}。${aside}`,
+      enLine: `${nightPct}% after hours. Last order at ${latest}. ${night.hour === 5 ? "Breakfast is almost on the menu." : "The kitchen kept a light on."}`,
     });
   }
 
   if (tokens > 0 && !report.tokenDataPartial) {
     add(score(Math.log10(tokens / 50_000_000), 0, 1, 58), {
-      id: "token-creator", zh: "词元大户", en: "Token Tycoon",
-      zhLine: `全年 ${compact.format(tokens)} Token，约等于把《三体》过了 ${booksSanti} 遍。`,
+      id: "token-creator", zh: "Token 大户", en: "Token Tycoon",
+      zhLine: `全年 ${compact.format(tokens)} Token，约等于把《三体》过了 ${booksSanti} 遍。` +
+        (booksSanti >= 1000 ? "智子也没锁住你的 Token。" : "面壁计划都能背了。"),
       enLine: `${tokens.toLocaleString("en-US")} tokens. Roughly ${booksSanti} novel-length reads.`,
     });
     if (tokens >= 5_000_000) {
       const hit = Math.round(cacheHitRate * 100);
       add(score(cacheHitRate, 0.85, 0.97, 50), {
-        id: "cache-master", zh: "缓存回头客", en: "Cache Regular",
-        zhLine: `缓存命中率 ${hit}%，${compact.format(cacheRead)} Token 是老上下文回头光顾。`,
+        id: "cache-master", zh: "熟客价", en: "Regular’s Rate",
+        zhLine: `缓存命中率 ${hit}%，${compact.format(cacheRead)} Token 是回锅上下文。熟客价，回锅也香。`,
         enLine: `A ${hit}% cache hit rate. The context window knows your usual.`,
       });
     }
@@ -98,8 +106,8 @@ export function pickPersona(report: Receipt, paired: Dialogue = report.totals): 
   if (paired.prompts >= 100) {
     const ratio = paired.turns / paired.prompts;
     add(score(ratio, 3, 8, 66), {
-      id: "vibe-native", zh: "君子动口派", en: "Prompt Conductor",
-      zhLine: `你发 ${paired.prompts} 条，Agent 跑了 ${paired.turns} 轮。君子动口，它动手。`,
+      id: "vibe-native", zh: "动口不动手", en: "All Talk, All Action",
+      zhLine: `你发 ${paired.prompts} 条，Agent 跑了 ${paired.turns} 轮。` + (ratio >= 6 ? "你开口，剩下的，包的。" : "君子动口，它动手。"),
       enLine: `${paired.prompts} prompts, ${paired.turns} agent turns. That's ${ratio.toFixed(1)} turns per prompt.`,
     });
   }
@@ -110,14 +118,15 @@ export function pickPersona(report: Receipt, paired: Dialogue = report.totals): 
     const active = report.agentShares.filter((a) => a.share >= 0.08).length;
     add(score(active, 3, 5, 62), {
       id: "commander", zh: "Agent 全家桶", en: "Agent Sampler",
-      zhLine: `${report.agentShares.length} 家 Agent 都上过账，主力 ${top.name} 占 ${share}% 的${tokens ? "用量" : "会话"}。替补席坐满了。`,
+      zhLine: `${report.agentShares.length} 家 Agent 都上过账，${top.name} 坐庄，${tokens ? "用量" : "会话"}占 ${share}%。` +
+        (report.agentShares.length === 3 ? "三缺一。" : report.agentShares.length === 4 ? "正好凑齐一桌。" : "一桌坐不下，得加凳子。"),
       enLine: `${report.agentShares.length} agents on the receipt. ${top.name} leads with ${share}%.`,
     });
     if (sessions >= 20) {
       const single = report.agentShares.length === 1;
-      const rotation = report.topModels.length >= 3 ? "铁打的搭子，流水的模型。" : "";
+      const rotation = single && report.topModels.length >= 3 ? `店没换，菜点了 ${report.topModels.length} 道。` : "不用看菜单，老地方见。";
       add(score(top.share, 0.85, 1, 55), {
-        id: "loyalist", zh: "铁打的搭子", en: "The Usual",
+        id: "loyalist", zh: "老地方见", en: "The Usual",
         zhLine: single
           ? `只记到 ${top.name} 一家，${sessions} 场都归它。` + rotation
           : `${sessions} 场里有 ${top.sessions} 场找了 ${top.name}。` + (tokens ? `它占了 ${share}% 的用量。` : "") + rotation,
@@ -131,8 +140,8 @@ export function pickPersona(report: Receipt, paired: Dialogue = report.totals): 
   if (model && known > 0 && model.tokens <= known / 2) {
     const share = Math.round(model.tokens / known * 100);
     add(score(report.topModels.length, 4, 8, 62), {
-      id: "model-wanderer", zh: "模型雨露均沾", en: "Model Sampler",
-      zhLine: `记到 ${report.topModels.length} 个模型，榜首占已知用量的 ${share}%。谁都别想独宠。`,
+      id: "model-wanderer", zh: "端水大师", en: "Model Sampler",
+      zhLine: `记到 ${report.topModels.length} 个模型，榜首占已知用量的 ${share}%。一碗水端得很平。`,
       enLine: `${report.topModels.length} models. Even the front-runner took only ${share}% of attributed tokens.`,
     });
   }
@@ -140,8 +149,8 @@ export function pickPersona(report: Receipt, paired: Dialogue = report.totals): 
   const { politeCount, pushbackCount, longestSession, longestStreakDays } = report;
   if (pushbackCount >= 15) {
     add(score(pushbackCount / Math.max(1, politeCount), 1.2, 3, 68), {
-      id: "bug-tamer", zh: "终于当上甲方", en: "Final Approver",
-      zhLine: `较真词 ${pushbackCount} 次，客气词 ${politeCount} 次。今年终于轮到你当甲方。`,
+      id: "bug-tamer", zh: "退菜专业户", en: "Send It Back",
+      zhLine: `较真词 ${pushbackCount} 次，客气词 ${politeCount} 次。不好吃就说，这才是熟客。`,
       enLine: `${pushbackCount} fix and error phrases, ${politeCount} polite ones. You get the final say.`,
     });
   }
@@ -149,23 +158,26 @@ export function pickPersona(report: Receipt, paired: Dialogue = report.totals): 
     const { minutes, turns } = longestSession;
     const duration = `${Math.floor(minutes / 60)} 小时` + (minutes % 60 ? ` ${minutes % 60} 分` : "");
     add(score(minutes, 120, 360, 64), {
-      id: "marathon", zh: "会话续航王", en: "Long Haul",
-      zhLine: `最长一场 ${turns} 轮，首尾跨了 ${duration}。电影都散场了。`,
+      id: "marathon", zh: "超长待机", en: "Long Haul",
+      zhLine: `最长一场 ${turns} 轮，首尾跨了 ${duration}。${spanAside(minutes, "zh")}`,
       enLine: `${turns} turns spanning ${minutes} minutes from first entry to last. Roll credits.`,
     });
   }
   add(score(longestStreakDays, 14, 60, 64), {
-    id: "streak", zh: "连更选手", en: "Streak Keeper",
-    zhLine: `最长连更 ${longestStreakDays} 天，比大多数 flag 活得久。`,
+    id: "streak", zh: "连签选手", en: "Streak Keeper",
+    zhLine: `最长连续 ${longestStreakDays} 天有记录。${streakAside(longestStreakDays, "zh")}`,
     enLine: `${longestStreakDays} days in a row. That's quite a run of receipts.`,
   });
 
   if (!matches.length) return everydayPersona(report);
   matches.sort((a, b) => b.score - a.score);
-  const also = matches.slice(1, 3).map(({ persona: { id, zh, en } }) => ({ id, zh, en }));
+  const also = matches.slice(1, 3).map(({ persona }) => persona);
   return { ...matches[0].persona, also };
 }
 
-export function finishReport(report: Receipt, paired?: Dialogue): WrappedReport {
-  return { ...report, loyalty: pickLoyalty(report), persona: pickPersona(report, paired) };
+export function finishReport(report: Receipt, paired: Dialogue = report.totals): WrappedReport {
+  return {
+    ...report, loyalty: pickLoyalty(report), persona: pickPersona(report, paired),
+    pairedDialogue: { prompts: paired.prompts, turns: paired.turns },
+  };
 }

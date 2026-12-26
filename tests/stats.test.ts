@@ -109,9 +109,9 @@ test("demo report matches the reference receipt numbers and stays private", () =
   assert.equal(report.totals.booksSanti, 185);
   assert.equal(report.totals.estimatedCostUsd, 1240);
   assert.equal(report.favoriteAgent?.share, 0.68);
-  assert.equal(report.persona.zh, "深夜营业中");
-  assert.match(report.persona.zhLine, /41%.*08.14 03:47。小票先困了/);
-  assert.deepEqual(report.persona.also?.map((p) => p.zh), ["会话续航王", "词元大户"]);
+  assert.equal(report.persona.zh, "夜宵常客");
+  assert.match(report.persona.zhLine, /41%.*08.14 03:47。这个点，烧烤摊都在收桌了/);
+  assert.deepEqual(report.persona.also?.map((p) => p.zh), ["超长待机", "Token 大户"]);
   assert.equal(report.loyalty.id, "commander");
   const html = renderHtml(report);
   assert.equal(html.includes("148600000") || html.includes("148.6"), true);

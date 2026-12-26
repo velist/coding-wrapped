@@ -58,7 +58,7 @@ export function startServer(
         "content-type": "text/plain; charset=utf-8",
         "cache-control": "no-store",
       });
-      res.end("已连到电脑，但链接不完整或已过期。请重新扫描电脑上「用手机看我的小票」里的二维码，或复制包含 ?token= 的完整 LAN 链接。\nConnected, but this link is incomplete or expired. Scan the current phone QR or copy the full LAN URL including ?token=.");
+      res.end("已连到电脑，但链接不完整或已过期。请重新扫描电脑上「打到手机上」里的二维码，或复制包含 ?token= 的完整 LAN 链接。\nConnected, but this link is incomplete or expired. Scan the current phone QR or copy the full LAN URL including ?token=.");
       return;
     }
     if (token && local && path === "/lan-status") {

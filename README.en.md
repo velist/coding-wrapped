@@ -5,12 +5,12 @@
 <h1 align="center">Coding Wrapped</h1>
 
 <p align="center">
-  Your year with AI, printed as a receipt.<br>
-  8 pages, one poster, 20 local sources.
+  You order, AI cooks. Your year with AI on one receipt.<br>
+  Up to 9 pages, one tear-off poster, 20 local sources.
 </p>
 
 <p align="center">
-  <a href="#a-sample-receipt">17s demo</a> ·
+  <a href="#a-sample-receipt">18s demo</a> ·
   <a href="#print-your-receipt">Print yours</a> ·
   <a href="#supported-agents">Sources</a> ·
   <a href="./README.md">中文</a>
@@ -25,13 +25,13 @@ Run this in your terminal to print your own receipt. On first use, npx downloads
 ## A sample receipt
 
 <p align="center">
-  <a href="#print-your-receipt"><img src="./docs/readme/en/demo.gif" width="302" alt="Eight-page receipt walkthrough. Select to see how to print your own."></a>
-  <img src="./docs/readme/en/poster.png" width="368" alt="Exported poster. Claude Code accounted for 68% of tokens, the longest streak was 19 days, and there were 127 polite phrases and 89 fix phrases.">
+  <a href="#print-your-receipt"><img src="./docs/readme/en/demo.gif" width="302" alt="Nine-page receipt walkthrough. Select to see how to print your own."></a>
+  <img src="./docs/readme/en/poster.png" width="368" alt="Exported poster. Claude Code accounted for 68% of tokens, the last night order was at 03:47, and there were 127 polite phrases and 89 fix phrases.">
 </p>
 
-> **Open Late** · 41% of activity after hours. Latest entry at 08.14 03:47. Even the receipt got sleepy.
+> **Late-Night Regular** · 41% after hours. Last order at 08.14 03:47. The kitchen kept a light on.
 >
-> Also earned **Long Haul** and **Token Tycoon**.
+> Order note · 08.14. Busiest day, latest night.
 
 To try this receipt, use `--demo` to load the built-in sample.
 
@@ -39,27 +39,27 @@ To try this receipt, use `--demo` to load the built-in sample.
 npx @velist/coding-wrapped --demo
 ```
 
-Select **Print my receipt**, then swipe or use the arrow keys. This example covers **412 sessions**. Page 4 links each model to the agents that recorded its usage. On page 8, save a 1080 × 1920 PNG to share. Press `Ctrl+C` in the terminal to stop the server.
+Select **Print receipt** and swipe or use the arrow keys. This sample covers **412 sessions**. Tap the total to switch units, replay an order, open an agent’s model list or stamp your title three times. Pages with no evidence are skipped. Pull down on the last page or press **Save stub PNG** to save a 1080 × 1920 poster. Press `Ctrl+C` in the terminal to stop the server.
 
 <p align="center">
-  <img src="./docs/readme/en/trio.webp" width="100%" alt="Pages 2, 7 and 8 show a total of 148.6M tokens, the title Open Late and the poster download.">
+  <img src="./docs/readme/en/trio.webp" width="100%" alt="The sample order ratio, Late-Night Regular title and tear-off poster.">
 </p>
 
 <details>
-<summary><b>See all eight pages as stills and read the text version</b></summary>
+<summary><b>See all nine pages as stills and read the text version</b></summary>
 
-![Cover, total, token breakdown, agents and models, hours, field notes, title and poster](./docs/readme/en/pages.webp)
+![Cover, total, order ratio, kitchen, agents and models, hours, table talk, title and poster](./docs/readme/en/pages.webp)
 
 ```text
 2026 RECEIPT · DEMO DATA
 ───────────────────────────────
-Title         Open Late
+Title         Late-Night Regular
 Tokens        148.6M
 Sessions      412
 Top agent     Claude Code · 68%
 Top model     Claude Opus 4.5
 Latest entry  08.14 03:47
-Best streak   19 days
+Order ratio   3.4 turns per prompt
 Polite / fix  127 / 89
 ───────────────────────────────
 See you next year.
@@ -67,24 +67,38 @@ See you next year.
 
 </details>
 
+## Same 148.6M tokens. Three different orders.
+
+All three simulated receipts earned **Late-Night Regular**. Even the time of the latest order matches. The first two also share a top model.
+
+![Three receipts with the same total. The first favors output, the second has heavy cache reads, the third has six models.](./docs/readme/en/compare.webp)
+
+Usage, model mix and working habits determine the stamps and order note. The same logs produce the same receipt.
+
+- **Order ratio** counts only sessions that recorded both prompts and agent turns.
+- **Model preference stamps** use labeled tokens. With partial usage data or at least 30% unlabeled tokens, the detailed rows remain and the preference stamp is skipped.
+- **Portion sizes** range from a taster to a board seat. Partial totals get no size label.
+
+[See how the stamps and notes work](./src/receipt.ts)
+
 ## Which title did you earn?
 
-Page 7 awards **one title** and up to **two runners-up**. These examples come from three different sets of sample records.
+The receipt awards **one title** and up to **two runners-up**. These examples come from three different sets of sample records.
 
 | Title | On the receipt |
 | --- | --- |
-| Prompt Conductor | 200 prompts, 660 agent turns. That's 3.3 turns per prompt. |
-| Final Approver | 265 fix and error phrases, 127 polite ones. You get the final say. |
+| All Talk, All Action | 200 prompts, 660 agent turns. That's 3.3 turns per prompt. |
+| Send It Back | 265 fix and error phrases, 127 polite ones. You get the final say. |
 | Long Haul | 98 turns spanning 154 minutes from first entry to last. Roll credits. |
 
-The other seven titles are Open Late, Token Tycoon, Cache Regular, Agent Sampler, Model Sampler, The Usual and Streak Keeper.
+The other seven titles are Late-Night Regular, Token Tycoon, Regular’s Rate, Agent Sampler, Model Sampler, The Usual and Streak Keeper.
 
 <details>
-<summary>Does one late night earn Open Late?</summary>
+<summary>Does one late night earn Late-Night Regular?</summary>
 
-Open Late requires at least four sessions and 20 or more events between 22:00 and 05:59. Those events must account for at least 25% of all activity. When several titles qualify, the highest score wins. Session duration spans the first and last entries.
+Late-Night Regular requires at least four sessions and 20 or more events between 22:00 and 05:59. Those events must account for at least 25% of all activity. When several titles qualify, the highest score wins. Session duration spans the first and last entries.
 
-One to three sessions earn Soft Opening. Other receipts that fall outside the ten titles get À La Carte or Steady Regular based on session count. [See the scoring rules](./src/persona.ts)
+One to three sessions earn First Order. Other receipts that fall outside the ten titles get À La Carte or House Regular based on session count. [See the scoring rules](./src/persona.ts)
 
 </details>
 
@@ -100,13 +114,13 @@ npx @velist/coding-wrapped --lan
 For a preview on this computer only, run `npx @velist/coding-wrapped`.
 
 <details>
-<summary>Download 1.1.1 and run offline</summary>
+<summary>Download 1.2.0 and run offline</summary>
 
-Run `npm pack @velist/coding-wrapped@1.1.1` on a connected computer. Transfer the `.tgz` file to a computer with Node.js installed, then run these commands in the same folder.
+Run `npm pack @velist/coding-wrapped@1.2.0` on a connected computer. Transfer the `.tgz` file to a computer with Node.js installed, then run these commands in the same folder.
 
 ```bash
-npx --offline --yes ./velist-coding-wrapped-1.1.1.tgz --diagnose
-npx --offline --yes ./velist-coding-wrapped-1.1.1.tgz --lan
+npx --offline --yes ./velist-coding-wrapped-1.2.0.tgz --diagnose
+npx --offline --yes ./velist-coding-wrapped-1.2.0.tgz --lan
 ```
 
 </details>
@@ -114,8 +128,8 @@ npx --offline --yes ./velist-coding-wrapped-1.1.1.tgz --lan
 ### View on a phone
 
 > [!NOTE]
-> **For your own receipt**, scan the QR from `--lan` in the terminal or under **View on phone** on the cover. Anyone on your local network with that link can see this receipt while the server is running.<br>
-> **For friends**, share the poster from page 8. Its QR opens this GitHub repository.
+> **For your own receipt**, scan the QR from `--lan` in the terminal or under **Send to phone** on the cover. Anyone on your local network with that link can see this receipt while the server is running.<br>
+> **For friends**, share the poster from the last page. Its QR opens this GitHub repository.
 
 1. Use the same Wi-Fi or connect your computer to your phone’s hotspot. Keep the terminal open.
 2. **Scan with the phone camera or Google Lens and open in your browser.** If WeChat stalls, scan again with the camera. In Chrome, tap **Continue** and allow **Nearby devices** or **Local network** access when prompted.
@@ -180,7 +194,7 @@ The scanner supports 20 sources, including Claude Code, Codex, Cursor, OpenCode,
 
 ### Where do DeepSeek and Kimi show up?
 
-On page 4, select **Models** to see which agents recorded each model. Suppose you start an OpenCode session with DeepSeek and switch to Kimi midway through. Running `npx @velist/coding-wrapped --diagnose --year 2026` on that sample prints the following lines.
+On the agent page, select **Models** to see which agents recorded each model. Suppose you start an OpenCode session with DeepSeek and switch to Kimi midway through. Running `npx @velist/coding-wrapped --diagnose --year 2026` on that sample prints the following lines.
 
 ```text
 OpenCode · 2026-03-02 → 2026-03-02 · 1 次会话 · 10000 Tokens
