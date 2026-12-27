@@ -126,13 +126,13 @@ npx @velist/coding-wrapped --lan
 只在电脑上看，运行 `npx @velist/coding-wrapped` 即可。
 
 <details>
-<summary>下载 1.3.0 安装包，离线运行</summary>
+<summary>下载 1.4.0 安装包，离线运行</summary>
 
-在联网电脑上运行 `npm pack @velist/coding-wrapped@1.3.0`。把生成的 `.tgz` 传到装有 Node.js 的电脑，在文件所在目录运行：
+在联网电脑上运行 `npm pack @velist/coding-wrapped@1.4.0`。把生成的 `.tgz` 传到装有 Node.js 的电脑，在文件所在目录运行：
 
 ```bash
-npx --offline --yes ./velist-coding-wrapped-1.3.0.tgz --diagnose
-npx --offline --yes ./velist-coding-wrapped-1.3.0.tgz --lan
+npx --offline --yes ./velist-coding-wrapped-1.4.0.tgz --diagnose
+npx --offline --yes ./velist-coding-wrapped-1.4.0.tgz --lan
 ```
 
 </details>

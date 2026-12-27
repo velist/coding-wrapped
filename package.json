@@ -1,7 +1,7 @@
 {
   "name": "@velist/coding-wrapped",
-  "version": "1.3.0",
-  "description": "Your 2026 Human × AI annual dossier with up to 9 interactive pages and a 9:16 ID card. Reads 24 AI coding tools locally.",
+  "version": "1.4.0",
+  "description": "A local 2026 AI spend dashboard for 24 coding agents, with model-price estimates, nine interactive pages and a 9:16 share card.",
   "type": "module",
   "license": "MIT",
   "bin": {

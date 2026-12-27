@@ -126,13 +126,13 @@ npx @velist/coding-wrapped --lan
 For a computer-only view, run `npx @velist/coding-wrapped`.
 
 <details>
-<summary>Download the 1.3.0 package for offline use</summary>
+<summary>Download the 1.4.0 package for offline use</summary>
 
-On an online computer, run `npm pack @velist/coding-wrapped@1.3.0`. Move the `.tgz` file to a Node.js computer and run:
+On an online computer, run `npm pack @velist/coding-wrapped@1.4.0`. Move the `.tgz` file to a Node.js computer and run:
 
 ```bash
-npx --offline --yes ./velist-coding-wrapped-1.3.0.tgz --diagnose
-npx --offline --yes ./velist-coding-wrapped-1.3.0.tgz --lan
+npx --offline --yes ./velist-coding-wrapped-1.4.0.tgz --diagnose
+npx --offline --yes ./velist-coding-wrapped-1.4.0.tgz --lan
 ```
 
 </details>
