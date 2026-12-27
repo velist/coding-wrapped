@@ -20,7 +20,7 @@
 npx @velist/coding-wrapped
 ```
 
-Run it on the computer where you code. On first use, npx downloads the tool from [npm](https://www.npmjs.com/package/@velist/coding-wrapped). Node.js 22.15+ or 24+ is recommended. The current `main` branch preview also runs with `npm run demo`. The npm registry still serves the previous release while this pricing and visual pass is being reviewed.
+Run it on the computer where you code. On first use, npx downloads the tool from [npm](https://www.npmjs.com/package/@velist/coding-wrapped). Node.js 22.15+ or 24+ is recommended. The current `main` branch preview also runs with `npm run demo`. The npm registry includes this pricing and visual pass.
 
 By default it merges native Agent logs, Magpie `~/.config/magpie/usage.jsonl` and CC Switch `~/.cc-switch/cc-switch.db`. When the same session appears in several ledgers, native records with prompt history win and external ledgers only fill missing token usage. Inspect one source with `--source native`, `--source magpie` or `--source cc-switch`.
 
@@ -126,13 +126,13 @@ npx @velist/coding-wrapped --lan
 For a computer-only view, run `npx @velist/coding-wrapped`.
 
 <details>
-<summary>Download the 1.4.0 package for offline use</summary>
+<summary>Download the 1.4.1 package for offline use</summary>
 
-On an online computer, run `npm pack @velist/coding-wrapped@1.4.0`. Move the `.tgz` file to a Node.js computer and run:
+On an online computer, run `npm pack @velist/coding-wrapped@1.4.1`. Move the `.tgz` file to a Node.js computer and run:
 
 ```bash
-npx --offline --yes ./velist-coding-wrapped-1.4.0.tgz --diagnose
-npx --offline --yes ./velist-coding-wrapped-1.4.0.tgz --lan
+npx --offline --yes ./velist-coding-wrapped-1.4.1.tgz --diagnose
+npx --offline --yes ./velist-coding-wrapped-1.4.1.tgz --lan
 ```
 
 </details>

@@ -20,7 +20,7 @@
 npx @velist/coding-wrapped
 ```
 
-在写代码的电脑上运行。首次使用时，npx 会从 [npm](https://www.npmjs.com/package/@velist/coding-wrapped) 下载工具。建议使用 Node.js 22.15+ 或 24+。当前仓库 `main` 的花费看板预览可用 `npm run demo` 查看，npm registry 仍保留上一版，方便先核对这轮视觉和计价口径。
+在写代码的电脑上运行。首次使用时，npx 会从 [npm](https://www.npmjs.com/package/@velist/coding-wrapped) 下载工具。建议使用 Node.js 22.15+ 或 24+。当前仓库 `main` 的花费看板预览可用 `npm run demo` 查看，npm registry 已同步当前这轮视觉和计价口径。
 
 默认合并本机 Agent 日志、Magpie `~/.config/magpie/usage.jsonl` 和 CC Switch `~/.cc-switch/cc-switch.db`。同一会话有多份记录时，优先保留能读到提问内容的原生日志，外部账本只补原生日志缺少的 Token。需要单独核对某一份来源时，可以使用 `--source native`、`--source magpie` 或 `--source cc-switch`。
 
@@ -126,13 +126,13 @@ npx @velist/coding-wrapped --lan
 只在电脑上看，运行 `npx @velist/coding-wrapped` 即可。
 
 <details>
-<summary>下载 1.4.0 安装包，离线运行</summary>
+<summary>下载 1.4.1 安装包，离线运行</summary>
 
-在联网电脑上运行 `npm pack @velist/coding-wrapped@1.4.0`。把生成的 `.tgz` 传到装有 Node.js 的电脑，在文件所在目录运行：
+在联网电脑上运行 `npm pack @velist/coding-wrapped@1.4.1`。把生成的 `.tgz` 传到装有 Node.js 的电脑，在文件所在目录运行：
 
 ```bash
-npx --offline --yes ./velist-coding-wrapped-1.4.0.tgz --diagnose
-npx --offline --yes ./velist-coding-wrapped-1.4.0.tgz --lan
+npx --offline --yes ./velist-coding-wrapped-1.4.1.tgz --diagnose
+npx --offline --yes ./velist-coding-wrapped-1.4.1.tgz --lan
 ```
 
 </details>
