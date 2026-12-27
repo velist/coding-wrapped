@@ -1,7 +1,7 @@
 (function () {
   const REPORT = window.__WRAPPED__;
   const QR_URL = "https://github.com/velist/coding-wrapped";
-  const state = { page: 0, lang: "zh", posterUrl: "", paperId: 0, hits: 0, unit: 0 };
+  const state = { page: 0, lang: "zh", posterUrl: "", paperId: 0, hits: 0, unit: 0, spendMode: "model", spendCurrency: "CNY", spendMonth: null };
   try {
     if (localStorage.getItem("coding-wrapped-lang") === "en") state.lang = "en";
   } catch { /* Private browsers can disable storage. */ }
@@ -9,16 +9,24 @@
   const phoneEnabled = !window.__HOSTED__ && location.hostname === "127.0.0.1" &&
     new URLSearchParams(location.search).has("token");
   const totals = REPORT.totals;
+  const spend = REPORT.spend || {
+    currency: "USD", exchangeRateCny: 7.25, priceTableDate: "2026-12", totalUsd: totals.estimatedCostUsd || 0,
+    totalCny: (totals.estimatedCostUsd || 0) * 7.25,
+    breakdown: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: totals.estimatedCostUsd || 0 },
+    cacheSavedUsd: 0, withoutCacheUsd: totals.estimatedCostUsd || 0, pricedTokens: totals.tokens || 0,
+    unpriced: { missingModelTokens: REPORT.unattributedTokens || 0, unlistedModelTokens: 0, unsupportedCacheWriteTokens: 0, unlistedModels: [] },
+    models: [], categories: [], monthly: Array.from({ length: 12 }, (_, i) => ({ month: i + 1, sessions: 0, tokens: 0, totalUsd: 0, byModelTop: [0, 0, 0], byKind: [0, 0, 0], topModel: "" })), peakMonth: null, effectiveRatePer1MUsd: 0,
+  };
   const night = REPORT.latestNight;
   const zhNumbers = new Intl.NumberFormat("zh-CN", { notation: "compact", maximumFractionDigits: 2 });
   const copy = {
     zh: {
       brand: "LOCAL · " + REPORT.year,
       demo: "示例数据",
-      kicker: "ANNUAL DOSSIER · 人机年度档案",
-      title: REPORT.year + "<br>人机年度档案",
-      sub: "这一年，代码谁写的，日志都记着",
-      start: "拆封档案",
+      kicker: "CODING WRAPPED · AI 账本",
+      title: REPORT.year + "，我给 <span class='highlight'>AI</span><br>花了多少钱？",
+      sub: "这一年，代码谁写的，最后值多少钱？",
+      start: "开始查看",
       privacy: "本机核验 · 原始日志不离开电脑",
       phone: "发到手机看",
       phoneTip: "电脑和手机连同一 Wi-Fi，或让电脑连手机热点。推荐用系统相机或 Google 扫码，在浏览器打开。",
@@ -35,7 +43,7 @@
       empty: REPORT.year + " 年还没有可核验记录。<br>命令后加 <span class='mono'>--diagnose</span>，检查各来源。",
       lead: REPORT.year + " 年总量",
       books: (n) => "≈ 把《三体》过了 " + n + " 遍",
-      bill: (n) => "按 API 价估算 $" + n,
+      bill: (n) => "按公开 API 标准价估算 $" + n,
       favAgent: "主力 Agent",
       late: "最晚记录",
       eggs: "客气词 / 较真词",
@@ -66,9 +74,9 @@
       also: "同时解锁",
       verified: String(REPORT.year).replace(/\d/g, (d) => "〇一二三四五六七八九"[d]),
       verified2: totals.sessions ? "已核验" : "待核验",
-      posterKicker: "SHARE · 鉴定卡",
-      posterTitle: "存一张卡，发群里对账",
-      download: "保存鉴定卡 PNG",
+      posterKicker: "SHARE · 年度花费看板",
+      posterTitle: "存一张图，发群里对账",
+      download: "保存花费看板 PNG",
       regen: "按当前语言重绘",
       scan: "扫码，查看项目并生成自己的档案",
       coverage: "记录覆盖",
@@ -80,15 +88,31 @@
       copyCmd: "复制命令",
       copied: "已复制",
       hostedHint: "在电脑终端运行，生成自己的年度档案",
-      serial: "DOSSIER NO.",
+      serial: "YEAR ID",
+      spendKicker: "ANNUAL AI SPEND · 公开 API 标准价",
+      spendTitle: "今年，我给 <span class='highlight'>AI</span> 花了多少钱？<small>（估算）</small>",
+      usd: "美元",
+      cny: "人民币",
+      byModel: "按模型看",
+      byKind: "按计费项看",
+      modelCost: "模型花费",
+      peakMonth: "花费最高月",
+      cacheSaved: "靠缓存省下",
+      unpriced: "未计价 Token",
+      priced: "已按模型计价",
+      spendBasis: "按公开 API 标准价，区分输入、输出、缓存读写。不是订阅账单，也不是实际扣款。",
+      spendBasisShort: "API 标准价估算",
+      priceTable: (date) => "内置价表 " + date,
+      spendUnknown: "未署名或暂无内置价表的用量未计入金额",
+      noSpend: "没有识别到可计价模型",
     },
     en: {
       brand: "LOCAL · " + REPORT.year,
       demo: "DEMO DATA",
-      kicker: "ANNUAL DOSSIER · HUMAN × AI",
-      title: REPORT.year + " Human × AI<br>Annual Dossier",
-      sub: "Who really wrote the code this year? The logs kept score.",
-      start: "Open dossier",
+      kicker: "CODING WRAPPED · AI SPEND",
+      title: REPORT.year + ", how much did I<br>spend on <span class='highlight'>AI</span>?",
+      sub: "Who wrote the code this year, and what did it cost?",
+      start: "See the numbers",
       privacy: "Verified locally · raw logs stay on your computer",
       phone: "Send to phone",
       phoneTip: "Use the same Wi-Fi or connect your computer to your phone’s hotspot. Scan with the camera or Google Lens.",
@@ -105,7 +129,7 @@
       empty: "No verifiable sessions found for " + REPORT.year + ".<br>Run with <span class='mono'>--diagnose</span> to inspect each source.",
       lead: REPORT.year + " total",
       books: (n) => "≈ " + n + " novel-length reads",
-      bill: (n) => "Est. API cost $" + n,
+      bill: (n) => "Est. public API price $" + n,
       favAgent: "Lead Agent",
       late: "Latest record",
       eggs: "Polite / fix phrases",
@@ -136,9 +160,9 @@
       also: "Also unlocked",
       verified: String(REPORT.year),
       verified2: totals.sessions ? "VERIFIED" : "PENDING",
-      posterKicker: "SHARE · ID CARD",
-      posterTitle: "Save one card. Compare in the group.",
-      download: "Save ID card PNG",
+      posterKicker: "SHARE · ANNUAL SPEND BOARD",
+      posterTitle: "Save one board. Compare in the group.",
+      download: "Save spend board PNG",
       regen: "Redraw in this language",
       scan: "Scan to see the project and generate yours",
       coverage: "Coverage",
@@ -150,7 +174,23 @@
       copyCmd: "Copy command",
       copied: "Copied",
       hostedHint: "Run in your terminal to generate your annual dossier",
-      serial: "DOSSIER NO.",
+      serial: "YEAR ID",
+      spendKicker: "ANNUAL AI SPEND · PUBLIC API RATES",
+      spendTitle: "How much did I spend on <span class='highlight'>AI</span>?<small>(estimate)</small>",
+      usd: "USD",
+      cny: "CNY",
+      byModel: "By model",
+      byKind: "By billing item",
+      modelCost: "Model spend",
+      peakMonth: "Peak month",
+      cacheSaved: "Saved by cache",
+      unpriced: "Unpriced tokens",
+      priced: "Priced by model",
+      spendBasis: "Estimated offline from public API list prices for input, output and cache fields. Not a subscription invoice or actual charge.",
+      spendBasisShort: "Public API estimate",
+      priceTable: (date) => "Price table " + date,
+      spendUnknown: "Missing model names and models without an embedded price are excluded from the amount",
+      noSpend: "No identifiable model with a built-in price",
     },
   };
 
@@ -178,7 +218,7 @@
   const fee = () => "$" + money(totals.estimatedCostUsd);
   const mast = (label, title) => `<div class="mast"><div class="kicker">${label}</div><h1>${title}</h1></div>`;
   const note = (text) => text ? `<div class="fine-print">${text}</div>` : "";
-  const archiveNote = (cn, en) => `<div class="archive-note"><b>${say("※ 核验说明", "※ VERIFICATION NOTE")}</b> ${say(cn, en)}</div>`;
+  const archiveNote = (cn, en) => `<div class="archive-note"><b>${say("※ 口径说明", "※ DATA NOTE")}</b> ${say(cn, en)}</div>`;
   const stamp = (text) => text ? `<span class="mark">${text}</span>` : "";
   const marks = (list) => `<div class="marks">${list.filter(Boolean).map(stamp).join("")}</div>`;
   const row = (label, value) => `<div class="archive-row"><span>${label}</span><b>${value}</b></div>`;
@@ -186,6 +226,8 @@
   const modelName = () => REPORT.topModels[0]?.name || "—";
 
   function money(n) { return (Math.round((n || 0) * 100) / 100).toLocaleString("en-US"); }
+  function spendMoney(usd) { return state.spendCurrency === "CNY" ? "¥" + money(usd * spend.exchangeRateCny) : "$" + money(usd); }
+  function spendCny(usd) { return money(usd * spend.exchangeRateCny); }
   function fmtTokens(n) {
     if (zh()) return zhNumbers.format(Math.round(n)).replace(/([万亿])$/, " $1");
     if (n >= 1e9) return (n / 1e9).toFixed(2).replace(/\.?0+$/, "") + "B";
@@ -214,7 +256,7 @@
       '<button class="lang" type="button" data-lang><b>中</b><i>EN</i></button></div></div>';
   }
   function card(inner) {
-    return '<div class="dossier" data-dossier>' + textureSvg(state.paperId++) + '<div class="dossier-inner ink">' + inner + "</div></div>";
+    return '<div class="dossier" data-dossier><div class="dossier-inner ink">' + inner + "</div></div>";
   }
   function hostedBar() {
     if (!window.__HOSTED__) return "";
@@ -235,7 +277,7 @@
     const c = t(), agents = REPORT.agentsDetected, empty = !totals.sessions;
     const agentCount = agents.length + say(" 款 Agent", " agents");
     const badges = agents.map((agent) => `<span class="agent-stamp">${agent.label}</span>`).join("");
-    const head = row(say("档案编号", "Dossier"), serialCode()) +
+    const head = row(say("年度编号", "Year ID"), serialCode()) +
       row(say("覆盖时间", "Coverage"), coverage()) +
       row(c.favAgent, REPORT.favoriteAgent?.name || "—") +
       row(c.sessionTotal, fmt(totals.sessions) + " " + c.sessions);
@@ -249,7 +291,7 @@
       </div>
       <div class="meta-strip"><div class="meta-row"><span>${c.serial} ${serialCode()}</span>
       <span>${say("共 " + pages.length + " 页", pages.length + " pages")}</span></div>
-      <button type="button" class="archive-number" data-code aria-label="${say("复制档案编号", "Copy dossier number")}">${say("点击编号，复制开场对账文案", "Tap the dossier number to copy an opening line")}</button></div>
+      <button type="button" class="archive-number" data-code aria-label="${say("复制年度编号", "Copy year ID")}">${say("点击编号，复制开场文案", "Tap the year ID to copy an opening line")}</button></div>
       <div class="cover-actions">${empty ? "" : `<button class="cta" type="button" data-start>${c.start}</button>`}
       ${phoneEnabled && !empty ? `<button class="cta phone" type="button" data-phone>${c.phone}</button>` : ""}</div>`);
   }
@@ -370,6 +412,48 @@
     return card(chrome() + mast(c.collabKicker, s.words.title) + `<div class="tug"><div class="tug-counts">${side("polite", polite, c.thanks)}${side("fix", fix, c.push)}</div><div class="rope" style="--balance:${polite + fix ? polite / (polite + fix) * 100 : 50}%"><i></i></div><div class="word-tip" aria-live="polite">${say("点两边数字，查看统计词类", "Tap either count for the word categories")}</div></div><div class="quip">${s.words.verdict}</div><div class="frequencies">${frequency(c.thanks, polite)}${frequency(c.push, fix)}</div>${marks([s.voice])}${archiveNote("只统计词频，不保留原话，也不替你判断情绪。", "Only phrase counts are kept. Original prompts and emotional judgments stay out.")}`);
   }
 
+
+  function spendLegend() {
+    const c = t();
+    const items = state.spendMode === "model"
+      ? spend.categories
+      : [
+        { key: "blue", label: c.output, usd: spend.breakdown.output },
+        { key: "pink", label: c.input, usd: spend.breakdown.input },
+        { key: "green", label: say("缓存读写", "Cache read + write"), usd: spend.breakdown.cacheRead + spend.breakdown.cacheWrite },
+      ].filter((item) => item.usd > 0);
+    return items.map((item) => `<div class="spend-legend-item"><i class="swatch ${item.key}"></i><span>${item.label}</span><b>${spendMoney(item.usd)}</b><small>${percent(spend.totalUsd ? item.usd / spend.totalUsd : 0)}</small></div>`).join("");
+  }
+
+  function pageSpend() {
+    const c = t();
+    const monthly = spend.monthly || [];
+    const max = Math.max(1, ...monthly.map((point) => state.spendMode === "model" ? point.totalUsd : point.byKind.reduce((sum, value) => sum + value, 0)));
+    const initialMonth = state.spendMonth == null ? (spend.peakMonth ? spend.peakMonth - 1 : 0) : state.spendMonth;
+    const focusIndex = Math.min(monthly.length - 1, Math.max(0, initialMonth));
+    state.spendMonth = focusIndex;
+    const chart = monthly.map((point, index) => {
+      const values = state.spendMode === "model" ? point.byModelTop : point.byKind;
+      const total = values.reduce((sum, value) => sum + value, 0);
+      const height = total ? Math.max(2, total / max * 100) : 1.5;
+      const bars = values.map((value, barIndex) => `<i class="bar-segment ${["blue", "pink", "green"][barIndex]}" style="height:${total ? value / total * 100 : 0}%"></i>`).join("");
+      return `<button class="spend-col ${index === focusIndex ? "focus" : ""}" type="button" data-spend-month="${index}" aria-label="${point.month} ${say("月，估算 ", "month, estimated ")}${spendMoney(point.totalUsd)}" aria-pressed="${index === focusIndex}"><span class="spend-col-bg"></span><span class="spend-stack" style="height:${height}%">${bars}</span><b>${point.month}${zh() ? "月" : ""}</b></button>`;
+    }).join("");
+    const point = monthly[focusIndex] || { month: 0, totalUsd: 0, sessions: 0, tokens: 0, topModel: "" };
+    const unknown = (spend.unpriced?.missingModelTokens || 0) + (spend.unpriced?.unlistedModelTokens || 0) + (spend.unpriced?.unsupportedCacheWriteTokens || 0);
+    const unknownNote = unknown ? `<div class="spend-warning"><b>${fmtTokens(unknown)} ${c.unpriced}</b><span>${c.spendUnknown}</span></div>` : "";
+    const models = (spend.models || []).slice(0, 4).map((model, index) => `<div class="spend-model-row"><span class="rank-dot ${["blue", "pink", "green"][Math.min(index, 2)]}">${String(index + 1).padStart(2, "0")}</span><span class="spend-model-name">${model.name}<small>${model.agents.join(" · ")}</small></span><b>${spendMoney(model.usd)}</b></div>`).join("");
+    return card(chrome() + `<div class="spend-head"><div class="kicker">${c.spendKicker}</div><h1>${c.spendTitle}</h1><button class="spend-total" type="button" data-spend-currency aria-label="${say("切换美元和人民币", "Switch USD and CNY")}"><span>${state.spendCurrency === "CNY" ? "¥" : "$"}</span><b>${money(state.spendCurrency === "CNY" ? spend.totalCny : spend.totalUsd)}</b><small>${state.spendCurrency === "CNY" ? c.cny : c.usd} · ${c.spendBasisShort}</small></button></div>
+      <div class="spend-switch"><button type="button" data-spend-mode="model" aria-pressed="${state.spendMode === "model"}">${c.byModel}</button><button type="button" data-spend-mode="kind" aria-pressed="${state.spendMode === "kind"}">${c.byKind}</button></div>
+      <div class="spend-legend">${spendLegend()}</div>
+      <div class="spend-chart" aria-label="${say("1 到 12 月花费堆叠柱状图", "Monthly spend stacked bar chart")}"><div class="spend-gridline g1"></div><div class="spend-gridline g2"></div><div class="spend-gridline g3"></div><div class="spend-columns">${chart}</div></div>
+      <div class="spend-focus"><b>${point.month}${zh() ? "月" : ""} · ${spendMoney(point.totalUsd)}</b><span>${point.sessions} ${c.sessions}${point.topModel ? " · " + point.topModel : ""}</span></div>
+      <div class="spend-stats">${metric(c.cacheSaved, spendMoney(spend.cacheSavedUsd))}${metric(c.peakMonth, spend.peakMonth ? spend.peakMonth + (zh() ? "月" : "") : "—")}${metric(c.priced, fmtTokens(spend.pricedTokens))}</div>
+      ${unknownNote}<div class="spend-models"><div class="spend-section-label">${c.modelCost}</div>${models || `<div class="empty">${c.noSpend}</div>`}</div>
+      <div class="spend-badge"><span>${REPORT.persona[state.lang]}</span><b>${dossierData().quote || c.sub}</b></div>
+      ${archiveNote(c.spendBasis + " " + c.priceTable(spend.priceTableDate) + " · 1 USD = " + spend.exchangeRateCny + " CNY", c.spendBasis + " " + c.priceTable(spend.priceTableDate) + " · 1 USD = " + spend.exchangeRateCny + " CNY")}`);
+  }
+
   function pagePersona() {
     const c = t(), s = dossierData(), p = REPORT.persona;
     const extras = (p.also || []).map((value, i) => `<button type="button" data-also="${i}" aria-expanded="false">${value[state.lang]} ＋</button>`).join("");
@@ -383,13 +467,14 @@
   }
   function pagePoster() {
     const c = t();
-    return card(chrome() + hostedBar() + mast(c.posterKicker, c.posterTitle) + `<div class="card-preview"><img id="posterPreview" class="poster-preview" alt="${say("人机年度鉴定卡预览", "Human × AI ID card preview")}" draggable="false"></div><div class="actions"><button class="primary" type="button" id="downloadPoster">${c.download}</button><a class="star-link" href="${QR_URL}" target="_blank" rel="noopener">${c.starBtn}</a></div><div class="actions"><button type="button" id="redrawPoster">${c.regen}</button></div>${archiveNote("2026 已归档，明年继续对账。", "2026 archived. Compare again next year.")}`);
+    return card(chrome() + hostedBar() + mast(c.posterKicker, c.posterTitle) + `<div class="card-preview"><img id="posterPreview" class="poster-preview" alt="${say("年度花费看板预览", "Annual spend board preview")}" draggable="false"></div><div class="actions"><button class="primary" type="button" id="downloadPoster">${c.download}</button><a class="star-link" href="${QR_URL}" target="_blank" rel="noopener">${c.starBtn}</a></div><div class="actions"><button type="button" id="redrawPoster">${c.regen}</button></div>${archiveNote("2026 已记录，明年继续对账。", "2026 recorded. Compare again next year.")}`);
   }
 
   const pages = totals.sessions ? [pageCover, pageSummary,
+    totals.tokens && pageLedger,
     (dossierData().ratio || REPORT.avgTurnsPerSession || REPORT.longestSession?.minutes || REPORT.longestSession?.turns) && pageLeverage,
-    totals.tokens && pageLedger, REPORT.agentShares.length && pageAgents, REPORT.hourly.some(Boolean) && pageRhythm,
-    (REPORT.politeCount || REPORT.pushbackCount) && pageVoice, pagePersona, pagePoster].filter(Boolean) : [pageCover];
+    REPORT.agentShares.length && pageAgents, REPORT.hourly.some(Boolean) && pageRhythm,
+    (REPORT.politeCount || REPORT.pushbackCount) && pageVoice, pageSpend, pagePoster].filter(Boolean) : [pageCover];
   state.hour = dossierData().time.h;
 
   function render() {
@@ -482,33 +567,52 @@
   function roundedRect(ctx, x, y, w, h, radius) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, radius) : (ctx.rect(x, y, w, h)); ctx.closePath(); }
   function drawPoster() {
     const canvas = document.createElement("canvas"); canvas.width = 1080; canvas.height = 1920;
-    const ctx = canvas.getContext("2d"), c = t(), s = dossierData(), fav = REPORT.favoriteAgent;
-    ctx.fillStyle = "#E4E1D8"; ctx.fillRect(0, 0, 1080, 1920);
-    roundedRect(ctx, 48, 48, 984, 1824, 22); ctx.fillStyle = "#F7F4EB"; ctx.fill(); ctx.strokeStyle = "#1A1917"; ctx.lineWidth = 2; ctx.stroke();
-    const mono = "'JetBrains Mono', Menlo, monospace", serif = "'Noto Serif CJK SC', 'Songti SC', 'STSong', Palatino, serif";
-    const ink = "#1A1917", muted = "#66625A", red = "#C7442D", green = "#1D6B4E";
-    function print(text, x, y, font, color = ink, align = "left", width = 888) { ctx.fillStyle = color; ctx.font = font; ctx.textAlign = align; ctx.fillText(text, x, y, width); }
-    function rule(y, width = 2, color = ink, dash = []) { ctx.setLineDash(dash); ctx.lineWidth = width; ctx.strokeStyle = color; ctx.beginPath(); ctx.moveTo(96, y); ctx.lineTo(984, y); ctx.stroke(); ctx.setLineDash([]); }
-    print("●", 96, 122, "28px sans-serif", red); print(REPORT.year + say("  人机年度档案", "  HUMAN × AI DOSSIER"), 138, 123, "bold 34px " + mono, ink, "left", 690);
-    print("LOCAL · " + serialCode(), 96, 180, "25px " + mono, muted); if (REPORT.coverageStart) print(coverage(), 984, 180, "27px " + mono, muted, "right", 350);
-    rule(212, 2, muted, [11, 10]); print("“" + s.quote + "”", 96, 300, "bold 44px " + serif, green, "left", 880);
-    print(REPORT.persona[state.lang], 90, 460, "900 92px " + serif, ink, "left", 700);
-    ctx.save(); ctx.translate(874, 420); ctx.rotate(-0.12); ctx.strokeStyle = red; ctx.lineWidth = 6; for (const radius of [98, 85]) { ctx.beginPath(); ctx.arc(0, 0, radius, 0, Math.PI * 2); ctx.stroke(); } print(c.verified, 0, -9, "bold 31px " + serif, red, "center", 130); print(c.verified2, 0, 44, "900 38px " + serif, red, "center", 130); ctx.restore();
-    const tags = s.tags.length ? s.tags : [s.model.headline]; let left = 96;
-    for (const text of tags) { ctx.font = "bold 30px " + serif; const w = Math.min(285, ctx.measureText(text).width + 50); ctx.lineWidth = 2.5; ctx.strokeStyle = red; ctx.strokeRect(left, 540, w, 62); print(text, left + w / 2, 582, ctx.font, red, "center", w - 28); left += w + 20; }
-    rule(638, 4); rule(648);
-    const figures = [[totals.tokens ? fmtTokens(totals.tokens) : fmt(totals.sessions), totals.tokens ? (REPORT.tokenDataPartial ? say("已知 Token", "REPORTED TOKENS") : say("全年 Token", "TOTAL TOKENS")) : c.sessionTotal], night.at ? [night.timeLabel, c.late + " · " + night.dateLabel] : [fmt(totals.sessions), c.sessionTotal]];
-    figures.forEach(([value, label], i) => { const x = i ? 775 : 305; print(value, x, 770, "600 94px " + mono, ink, "center", 411); print(label, x, 824, "31px " + mono, muted, "center", 416); });
-    ctx.fillStyle = "#BEB9B0"; ctx.fillRect(539, 684, 2, 147);
-    const rows = [fav && [c.favAgent, fav.name + " · " + percent(fav.share)], REPORT.topModels.length && [c.topModels, modelName() + " · " + s.model.split], paired?.turns && paired.prompts && [dialogueLabel(), fmt(paired.prompts) + " / " + fmt(paired.turns) + "   (1 : " + s.ratio.toFixed(1) + ")"], s.time.peak && [say("高峰时段", "Peak hour"), s.time.peak], REPORT.longestSession && span(REPORT.longestSession) && [c.marathon, span(REPORT.longestSession)], (REPORT.politeCount || REPORT.pushbackCount) && [c.eggs, phraseCounts()], totals.tokens && [say("会话 · 场均", "Sessions · avg"), fmt(totals.sessions) + (s.per ? " · " + fmtTokens(Math.round(s.per)) + " Token" : "")], REPORT.persona.also?.length && [c.also, REPORT.persona.also.map((p) => p[state.lang]).join(" · ")]].filter(Boolean);
-    const pitch = Math.min(90, 528 / rows.length), y0 = 864 + (528 - pitch * rows.length) / 2;
-    rows.forEach(([key, value], i) => { const y = y0 + i * pitch; rule(y, 1.5, "#D8D0C5"); print(String(i + 1).padStart(2, "0"), 96, y + pitch * .68, "25px " + mono, red); print(key, 154, y + pitch * .68, "31px sans-serif", ink, "left", 224); print(value, 984, y + pitch * .68, "bold 31px " + mono, ink, "right", 590); });
-    rule(1392); print(s.manager || s.model.line || s.quip || say("一条条记录，都算数。", "Every line counts."), 540, 1451, "bold 34px " + serif, green, "center", 880);
-    const bill = totals.tokens ? (totals.booksSanti ? c.books(totals.booksSanti) + " · " : "") + c.bill(money(totals.estimatedCostUsd)) + say(" · 实际费用以账单为准", " · See provider bill") : c.noTokens;
-    print(bill, 540, 1505, "26px sans-serif", muted, "center", 880); rule(1554, 3, muted, [12, 10]);
-    drawQr(ctx, 96, 1600, 196); print(c.scan, 330, 1647, "bold 34px sans-serif", ink, "left", 650); print(c.posterNote, 330, 1700, "27px sans-serif", green, "left", 650); print(c.closing, 540, 1815, "28px " + serif, ink, "center", 880);
+    const ctx = canvas.getContext("2d"), c = t(), s = dossierData();
+    const ink = "#141413", muted = "#5C5A52", bg = "#F6F4EE", yellow = "#FFE14D", pale = "#FBF2C4";
+    const colors = ["#367BF5", "#F264A9", "#3AD06E"];
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    function print(text, x, y, font, color = ink, align = "left", maxWidth = 980) { ctx.fillStyle = color; ctx.font = font; ctx.textAlign = align; ctx.fillText(text, x, y, maxWidth); }
+    function line(y, color = "#D6D2C7", width = 2) { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(70, y); ctx.lineTo(1010, y); ctx.stroke(); }
+    function round(x, y, w, h, radius = 12, fill = null, stroke = null, width = 2) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, radius) : ctx.rect(x, y, w, h); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(); } }
+    function tag(text, x, y, fill = yellow, angle = -0.05) { ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.font = "900 28px sans-serif"; const w = ctx.measureText(text).width + 28; round(-w / 2, -25, w, 48, 5, fill, ink, 3); print(text, 0, 10, "900 28px sans-serif", ink, "center"); ctx.restore(); }
+    function fmtLarge(n) { return money(n); }
+    const totalCny = spend.totalCny || spend.totalUsd * spend.exchangeRateCny;
+    print(REPORT.year + "，我给", 70, 126, "900 61px sans-serif");
+    ctx.font = "900 61px sans-serif"; const aiX = 70 + ctx.measureText(REPORT.year + "，我给").width + 10;
+    ctx.fillStyle = yellow; ctx.fillRect(aiX - 6, 75, 94, 62); print("AI", aiX, 126, "900 61px sans-serif");
+    print("花了多少钱？", aiX + 105, 126, "900 61px sans-serif");
+    print("（估算）", 72, 185, "700 30px sans-serif", muted);
+    round(826, 82, 175, 116, 14, "#FFFFFF", ink, 3); print(REPORT.persona[state.lang], 914, 132, "900 24px sans-serif", ink, "center", 155); print("ANNUAL VERDICT", 914, 170, "700 13px monospace", muted, "center", 155);
+    print("PUBLIC API LIST PRICES · LOCAL ONLY", 70, 244, "700 18px monospace", muted);
+    print("¥", 68, 430, "900 57px sans-serif"); print(fmtLarge(totalCny), 124, 430, "900 168px sans-serif", ink, "left", 850);
+    print("≈ $" + money(spend.totalUsd) + " USD", 76, 486, "700 25px monospace", muted);
+    const cats = spend.categories?.length ? spend.categories : [{ key: "blue", label: c.output, usd: spend.breakdown.output }, { key: "pink", label: c.input, usd: spend.breakdown.input }, { key: "green", label: say("缓存读写", "Cache read + write"), usd: spend.breakdown.cacheRead + spend.breakdown.cacheWrite }];
+    cats.forEach((cat, i) => { const x = 70 + i * 315; ctx.fillStyle = colors[i]; round(x, 555, 25, 25, 5, colors[i], ink, 3); print(cat.label, x + 38, 578, "700 24px sans-serif", ink, "left", 260); print(spendMoney(cat.usd), x + 38, 620, "900 32px monospace"); });
+    line(688, ink, 3);
+    print("MONTHLY SPEND", 70, 735, "900 24px monospace", muted); print("1月", 1010, 735, "700 22px sans-serif", muted, "right");
+    const chart = spend.monthly || []; const max = Math.max(1, ...chart.map((p) => p.totalUsd)); const chartTop = 805, chartBottom = 1175, chartHeight = chartBottom - chartTop, slot = 940 / 12;
+    [0.25, 0.5, 0.75, 1].forEach((ratio) => line(chartBottom - chartHeight * ratio, "#E2DFD5", 2));
+    chart.forEach((point, index) => {
+      const x = 70 + index * slot, w = 42, total = point.byModelTop.reduce((a, b) => a + b, 0), h = total ? total / max * chartHeight : 2, y = chartBottom - h;
+      if (point.month === spend.peakMonth) { ctx.fillStyle = pale; ctx.fillRect(x - 18, chartTop - 25, slot, chartHeight + 70); tag(spendMoney(point.totalUsd), x + w / 2, y - 20, yellow, -0.07); }
+      let cursor = chartBottom;
+      point.byModelTop.forEach((value, i) => { const part = total ? value / total * h : 0; cursor -= part; ctx.fillStyle = colors[i]; ctx.fillRect(x, cursor, w, part); ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.strokeRect(x, cursor, w, part); });
+      print(String(point.month) + (zh() ? "月" : ""), x + w / 2, 1222, "700 22px sans-serif", point.month === spend.peakMonth ? ink : muted, "center");
+      if (point.month === spend.peakMonth) line(1238, ink, 4);
+    });
+    line(1175, ink, 3);
+    print((spend.peakMonth || "—") + (zh() ? "月是全年峰值" : " was the peak month"), 70, 1294, "900 31px sans-serif");
+    print(s.quote || c.sub, 70, 1340, "700 25px sans-serif", muted, "left", 940);
+    const statCards = [[c.cacheSaved, spendMoney(spend.cacheSavedUsd)], [c.priced, fmtTokens(spend.pricedTokens)], [c.sessions, fmt(totals.sessions)]];
+    statCards.forEach(([label, value], i) => { const x = 70 + i * 315; round(x, 1410, 285, 108, 10, "#FFFFFF", ink, 3); print(label, x + 18, 1443, "700 18px sans-serif", muted); print(value, x + 18, 1490, "900 34px monospace"); });
+    const unknown = (spend.unpriced?.missingModelTokens || 0) + (spend.unpriced?.unlistedModelTokens || 0) + (spend.unpriced?.unsupportedCacheWriteTokens || 0);
+    if (unknown) { round(70, 1558, 940, 63, 8, "#E8E5DC", ink, 2); print(fmtTokens(unknown) + " " + c.unpriced + " · " + c.spendUnknown, 90, 1598, "700 19px sans-serif", ink, "left", 900); }
+    line(1660, ink, 3);
+    print(c.spendBasis, 70, 1710, "22px sans-serif", muted, "left", 930); print(c.priceTable(spend.priceTableDate) + " · 1 USD = " + spend.exchangeRateCny + " CNY", 70, 1750, "20px monospace", muted);
+    drawQr(ctx, 70, 1780, 90); print("coding-wrapped", 188, 1815, "900 26px sans-serif"); print("本机生成 · 原始日志不上传", 188, 1850, "20px sans-serif", muted);
     state.posterUrl = canvas.toDataURL("image/png"); document.getElementById("posterPreview").src = state.posterUrl; window.__POSTER_DATA_URL__ = state.posterUrl;
   }
+
   function downloadPoster() { if (!state.posterUrl) drawPoster(); const a = document.createElement("a"); a.href = state.posterUrl; a.download = "coding-wrapped-" + REPORT.year + "-" + state.lang + ".png"; a.click(); }
   function bind() {
     const click = (selector, fn) => document.querySelectorAll(selector).forEach((el) => el.addEventListener("click", () => fn(el)));
@@ -516,6 +620,9 @@
     click("[data-code]", archiveCopy); click("[data-units]", (el) => { const units = totalUnits(); state.unit = (state.unit + 1) % units.length; const [n, unit] = units[state.unit]; el.querySelector("b").outerHTML = `<b data-count class="${n.length >= 7 ? "wide" : ""}">${n}</b>`; el.querySelector("span").textContent = unit; });
     click("[data-run]", runLeverage); click("[data-swap]", (el) => el.setAttribute("aria-pressed", el.getAttribute("aria-pressed") !== "true")); click("[data-hour]", (el) => { state.hour = Number(el.dataset.hour); document.querySelectorAll("[data-hour]").forEach((button) => button.setAttribute("aria-pressed", button === el)); document.querySelector(".hour-focus").textContent = hourText(state.hour); });
     click("[data-word]", (el) => { document.querySelectorAll("[data-word]").forEach((button) => button.setAttribute("aria-pressed", button === el)); document.querySelector(".word-tip").textContent = el.dataset.word === "polite" ? say("统计“谢谢”“辛苦了”“麻烦你”等词类", "Counts words such as thanks, please and thank you") : say("统计“不对”“报错”“重来”等词类", "Counts words such as fix, error and try again"); });
+    click("[data-spend-mode]", (el) => { state.spendMode = el.dataset.spendMode; render(); });
+    click("[data-spend-currency]", () => { state.spendCurrency = state.spendCurrency === "CNY" ? "USD" : "CNY"; render(); });
+    click("[data-spend-month]", (el) => { state.spendMonth = Number(el.dataset.spendMonth); render(); });
     click("[data-stamp]", (el) => { const angles = [-12, -7, -16, -4]; const angle = angles[state.hits % angles.length]; el.style.transform = "rotate(" + angle + "deg)"; el.animate?.([{ transform: "scale(1.4) rotate(-2deg)", opacity: .1 }, { transform: el.style.transform, opacity: 1 }], { duration: 320, easing: "cubic-bezier(.2,1.4,.3,1)" }); if (++state.hits % 3 === 0) toast(say("核验章已经生效，重复盖章不会改历史日志。", "The verdict is already verified. More stamps cannot change the log.")); });
     click("[data-also]", (el) => openNote(el.dataset.also)); click("[data-rank]", (el) => { const target = document.getElementById(el.dataset.rank); target?.parentElement?.scrollTo({ top: target.offsetTop, behavior: "smooth" }); });
     click("[data-copy]", async (button) => { const command = button.closest(".hosted-bar").querySelector("code"); try { await navigator.clipboard.writeText(command.textContent); button.textContent = t().copied; } catch { window.getSelection().selectAllChildren(command); } });

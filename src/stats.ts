@@ -1,4 +1,4 @@
-import { estimateCostUsd, prettyModel } from "./pricing.js";
+import { estimateCostBreakdownUsd, PRICE_TABLE_DATE, priceFor, prettyModel, USD_TO_CNY } from "./pricing.js";
 import { finishReport } from "./persona.js";
 import type { AdapterScan, NamedShare, SessionRecord, WrappedReport } from "./types.js";
 import { AGENT_LABELS } from "./types.js";
@@ -104,7 +104,26 @@ export function buildReport(
   const weekTokens = new Map<string, number>();
   const agentMap = new Map<string, { tokens: number; sessions: number }>();
   const modelMap = new Map<string, { tokens: number; agents: Set<string> }>();
+  const spendBreakdown = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 };
+  const spendModels = new Map<string, {
+    tokens: number;
+    pricedTokens: number;
+    usd: number;
+    breakdown: { input: number; output: number; cacheRead: number; cacheWrite: number; total: number };
+    agents: Set<string>;
+  }>();
+  const unlistedModels = new Map<string, number>();
+  const monthlyRaw = Array.from({ length: 12 }, () => ({
+    sessions: 0,
+    tokens: 0,
+    modelUsd: new Map<string, number>(),
+    byKind: [0, 0, 0] as [number, number, number],
+  }));
 
+  let missingModelTokens = 0;
+  let unsupportedCacheWriteTokens = 0;
+  let cacheSavedUsd = 0;
+  let pricedTokens = 0;
   let input = 0;
   let output = 0;
   let cacheRead = 0;
@@ -113,7 +132,6 @@ export function buildReport(
   let turns = 0;
   let polite = 0;
   let pushback = 0;
-  let cost = 0;
   let latestNightMs: number | null = null;
   let latestNightScore = -1;
   const paired = { prompts: 0, turns: 0 };
@@ -145,17 +163,73 @@ export function buildReport(
     }
     polite += session.polite;
     pushback += session.pushback;
-    const usage = session.modelUsage ?? new Map([[session.model, session.tokens]]);
-    for (const [model, bucket] of usage) {
-      cost += estimateCostUsd(model, bucket);
-      const name = prettyModel(model);
-      const count = tokenTotal(bucket);
-      if (!name || count <= 0) continue;
-      const entry = modelMap.get(name) ?? { tokens: 0, agents: new Set<string>() };
-      entry.tokens += count;
-      entry.agents.add(AGENT_LABELS[session.agent]);
-      modelMap.set(name, entry);
+
+    const monthMs = session.startedAt || session.activity[0] || session.endedAt;
+    const month = monthMs && new Date(monthMs).getFullYear() === year ? new Date(monthMs).getMonth() : -1;
+    const monthPoint = month >= 0 && month < 12 ? monthlyRaw[month] : null;
+    if (monthPoint) {
+      monthPoint.sessions += 1;
+      monthPoint.tokens += tokens;
     }
+
+    const usage = session.modelUsage && session.modelUsage.size
+      ? [...session.modelUsage.entries()]
+      : [[session.model, session.tokens] as [string, typeof session.tokens]];
+    const usageTokenTotal = usage.reduce((sum, [, bucket]) => sum + tokenTotal(bucket), 0);
+    for (const [model, bucket] of usage) {
+      const count = tokenTotal(bucket);
+      if (count <= 0) continue;
+      const name = prettyModel(model);
+      if (!name) {
+        missingModelTokens += count;
+      } else {
+        const entry = modelMap.get(name) ?? { tokens: 0, agents: new Set<string>() };
+        entry.tokens += count;
+        entry.agents.add(AGENT_LABELS[session.agent]);
+        modelMap.set(name, entry);
+      }
+
+      const price = priceFor(model);
+      if (!name || !price) {
+        if (name) unlistedModels.set(name, (unlistedModels.get(name) ?? 0) + count);
+        continue;
+      }
+      const breakdown = estimateCostBreakdownUsd(model, bucket);
+      spendBreakdown.input += breakdown.input;
+      spendBreakdown.output += breakdown.output;
+      spendBreakdown.cacheRead += breakdown.cacheRead;
+      spendBreakdown.cacheWrite += breakdown.cacheWrite;
+      spendBreakdown.total += breakdown.total;
+      cacheSavedUsd += breakdown.cacheSaved;
+      unsupportedCacheWriteTokens += breakdown.unsupportedCacheWriteTokens;
+      pricedTokens += count - breakdown.unsupportedCacheWriteTokens;
+      const spend = spendModels.get(name) ?? {
+        tokens: 0,
+        pricedTokens: 0,
+        usd: 0,
+        breakdown: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+        agents: new Set<string>(),
+      };
+      spend.tokens += count;
+      spend.pricedTokens += count - breakdown.unsupportedCacheWriteTokens;
+      spend.usd += breakdown.total;
+      spend.breakdown.input += breakdown.input;
+      spend.breakdown.output += breakdown.output;
+      spend.breakdown.cacheRead += breakdown.cacheRead;
+      spend.breakdown.cacheWrite += breakdown.cacheWrite;
+      spend.breakdown.total += breakdown.total;
+      spend.agents.add(AGENT_LABELS[session.agent]);
+      spendModels.set(name, spend);
+      if (monthPoint) {
+        monthPoint.modelUsd.set(name, (monthPoint.modelUsd.get(name) ?? 0) + breakdown.total);
+        monthPoint.byKind[0] += breakdown.output;
+        monthPoint.byKind[1] += breakdown.input;
+        monthPoint.byKind[2] += breakdown.cacheRead + breakdown.cacheWrite;
+      }
+    }
+    // Some collectors report only the named portion of a session. Preserve the
+    // remainder as unattributed instead of quietly dropping it from pricing.
+    if (tokens > usageTokenTotal) missingModelTokens += tokens - usageTokenTotal;
 
     const agent = agentMap.get(session.agent) ?? { tokens: 0, sessions: 0 };
     agent.tokens += tokens;
@@ -206,6 +280,86 @@ export function buildReport(
       name, tokens, share: totalTokens ? tokens / totalTokens : 0, agents: [...agents],
     }))
     .sort((a, b) => b.tokens - a.tokens);
+
+  const pricedModelList = [...spendModels.entries()]
+    .map(([name, value]) => ({
+      name,
+      tokens: value.tokens,
+      pricedTokens: value.pricedTokens,
+      usd: value.usd,
+      cny: value.usd * USD_TO_CNY,
+      agents: [...value.agents],
+      breakdown: value.breakdown,
+    }))
+    .sort((a, b) => b.usd - a.usd || b.tokens - a.tokens);
+  const topSpendNames = pricedModelList.slice(0, 2).map((model) => model.name);
+  const monthly = monthlyRaw.map((point, index) => {
+    const top1 = point.modelUsd.get(topSpendNames[0] ?? "") ?? 0;
+    const top2 = point.modelUsd.get(topSpendNames[1] ?? "") ?? 0;
+    const other = [...point.modelUsd.entries()]
+      .filter(([name]) => name !== topSpendNames[0] && name !== topSpendNames[1])
+      .reduce((sum, [, usd]) => sum + usd, 0);
+    const topModel = [...point.modelUsd.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
+    return {
+      month: index + 1,
+      sessions: point.sessions,
+      tokens: Math.round(point.tokens),
+      totalUsd: roundCents(top1 + top2 + other),
+      byModelTop: [roundCents(top1), roundCents(top2), roundCents(other)] as [number, number, number],
+      byKind: [roundCents(point.byKind[0]), roundCents(point.byKind[1]), roundCents(point.byKind[2])] as [number, number, number],
+      topModel,
+    };
+  });
+  const categoryBase: { key: "blue" | "pink" | "green"; label: string; usd: number }[] = [
+    pricedModelList[0] && { key: "blue" as const, label: pricedModelList[0].name, usd: pricedModelList[0].usd },
+    pricedModelList[1] && { key: "pink" as const, label: pricedModelList[1].name, usd: pricedModelList[1].usd },
+    pricedModelList.length > 2 && {
+      key: "green" as const,
+      label: pricedModelList.length === 3 ? pricedModelList[2].name : "其他已定价模型",
+      usd: pricedModelList.slice(2).reduce((sum, model) => sum + model.usd, 0),
+    },
+  ].filter((item): item is { key: "blue" | "pink" | "green"; label: string; usd: number } => Boolean(item));
+  const categories = categoryBase.map((item) => ({ ...item, share: spendBreakdown.total ? item.usd / spendBreakdown.total : 0 }));
+  const peak = monthly.reduce((best, point) => point.totalUsd > (monthly[best]?.totalUsd ?? 0) ? point.month - 1 : best, -1);
+  const spend = {
+    currency: "USD" as const,
+    exchangeRateCny: USD_TO_CNY,
+    priceTableDate: PRICE_TABLE_DATE,
+    totalUsd: roundCents(spendBreakdown.total),
+    totalCny: roundCents(spendBreakdown.total * USD_TO_CNY),
+    breakdown: {
+      input: roundCents(spendBreakdown.input),
+      output: roundCents(spendBreakdown.output),
+      cacheRead: roundCents(spendBreakdown.cacheRead),
+      cacheWrite: roundCents(spendBreakdown.cacheWrite),
+      total: roundCents(spendBreakdown.total),
+    },
+    cacheSavedUsd: roundCents(cacheSavedUsd),
+    withoutCacheUsd: roundCents(spendBreakdown.total + cacheSavedUsd),
+    pricedTokens,
+    unpriced: {
+      missingModelTokens,
+      unlistedModelTokens: [...unlistedModels.values()].reduce((sum, value) => sum + value, 0),
+      unsupportedCacheWriteTokens,
+      unlistedModels: [...unlistedModels.entries()].map(([name, tokens]) => ({ name, tokens })),
+    },
+    models: pricedModelList.map((model) => ({
+      ...model,
+      usd: roundCents(model.usd),
+      cny: roundCents(model.cny),
+      breakdown: {
+        input: roundCents(model.breakdown.input),
+        output: roundCents(model.breakdown.output),
+        cacheRead: roundCents(model.breakdown.cacheRead),
+        cacheWrite: roundCents(model.breakdown.cacheWrite),
+        total: roundCents(model.breakdown.total),
+      },
+    })),
+    categories,
+    monthly,
+    peakMonth: peak >= 0 && monthly[peak].totalUsd > 0 ? peak + 1 : null,
+    effectiveRatePer1MUsd: pricedTokens ? spendBreakdown.total / pricedTokens * 1_000_000 : 0,
+  };
 
   const days = [...dayTokens.keys()].sort();
   let streak = 0;
@@ -262,10 +416,11 @@ export function buildReport(
       sessions: sessions.length,
       prompts,
       turns,
-      estimatedCostUsd: Math.round(cost * 100) / 100,
+      estimatedCostUsd: spend.totalUsd,
       cacheHitRate,
       booksSanti: Math.round(totalTokens / SANTI_TOKENS),
     },
+    spend,
     favoriteAgent: agentShares[0] ?? null,
     favoriteModel: topModels[0]?.name ?? "—",
     latestNight: {
@@ -287,6 +442,10 @@ export function buildReport(
     longestSession: longest,
     tokenDataPartial,
   }, paired);
+}
+
+function roundCents(n: number): number {
+  return Math.round(n * 100) / 100;
 }
 
 export function summarizeSessions(sessions: SessionRecord[]): number {

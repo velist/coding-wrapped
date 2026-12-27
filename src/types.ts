@@ -124,6 +124,57 @@ export interface ModelShare {
   agents: string[];
 }
 
+export interface SpendBucketUsd {
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+  total: number;
+}
+
+export interface MonthlySpendPoint {
+  month: number;
+  sessions: number;
+  tokens: number;
+  totalUsd: number;
+  byModelTop: [number, number, number];
+  byKind: [number, number, number];
+  topModel: string;
+}
+
+export interface SpendModel {
+  name: string;
+  tokens: number;
+  pricedTokens: number;
+  usd: number;
+  cny: number;
+  agents: string[];
+  breakdown: SpendBucketUsd;
+}
+
+export interface SpendSummary {
+  currency: "USD";
+  exchangeRateCny: number;
+  priceTableDate: string;
+  totalUsd: number;
+  totalCny: number;
+  breakdown: SpendBucketUsd;
+  cacheSavedUsd: number;
+  withoutCacheUsd: number;
+  pricedTokens: number;
+  unpriced: {
+    missingModelTokens: number;
+    unlistedModelTokens: number;
+    unsupportedCacheWriteTokens: number;
+    unlistedModels: { name: string; tokens: number }[];
+  };
+  models: SpendModel[];
+  categories: { key: "blue" | "pink" | "green"; label: string; usd: number; share: number }[];
+  monthly: MonthlySpendPoint[];
+  peakMonth: number | null;
+  effectiveRatePer1MUsd: number;
+}
+
 export interface LoyaltyBadge {
   id: "loyalist" | "commander" | "wanderer" | "regular";
   zh: string;
@@ -161,6 +212,8 @@ export interface WrappedReport {
     cacheHitRate: number;
     booksSanti: number;
   };
+  /** Model-price spend estimate. Omitted only for legacy fixtures. */
+  spend?: SpendSummary;
   favoriteAgent: NamedShare | null;
   favoriteModel: string;
   latestNight: {

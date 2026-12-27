@@ -52,8 +52,8 @@ export function renderHtml(report: WrappedReport, options: HtmlOptions = {}): st
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${report.year} Coding Agent Wrapped</title>
-<meta name="description" content="${report.year} Human × AI annual dossier. Generate a local Coding Agent year in review with no uploads.">
+<title>${report.year} AI Spend Wrapped</title>
+<meta name="description" content="${report.year} Coding Wrapped. Estimate annual AI spend from identified model API list prices, locally and without uploads.">
 ${preview}<style>${css}</style>
 </head>
 <body${options.phoneView ? ' data-phone-view' : ''}>

@@ -1,16 +1,16 @@
 <p align="center">
-  <a href="#see-the-dossier"><img src="./docs/readme/en/hero.webp" width="100%" alt="A 2026 Human × AI annual dossier and ID card."></a>
+  <a href="#see-the-dossier"><img src="./docs/readme/en/hero.webp" width="100%" alt="A 2026 annual AI spend board and share graphic."></a>
 </p>
 
 <h1 align="center">Coding Wrapped</h1>
 
 <p align="center">
-  Who really wrote the code this year? The logs kept score.<br>
-  Scan 24 Coding Agents locally and turn your tokens, crew, rhythm and phrases into a nine-page annual dossier and one shareable ID card.
+  How much did I spend on AI this year?<br>
+  Scan 24 Coding Agents locally and turn tokens, models, cache use and rhythm into a nine-page interactive spend board and one shareable graphic.
 </p>
 
 <p align="center">
-  <a href="#see-the-dossier">18s demo</a> ·
+  <a href="#see-the-dossier">9-page demo</a> ·
   <a href="#generate-your-dossier">Generate yours</a> ·
   <a href="#supported-agents">Sources</a> ·
   <a href="./README.md">中文</a>
@@ -20,20 +20,20 @@
 npx @velist/coding-wrapped
 ```
 
-Run it on the computer where you code. On first use, npx downloads the tool from [npm](https://www.npmjs.com/package/@velist/coding-wrapped). Node.js 22.15+ or 24+ is recommended.
+Run it on the computer where you code. On first use, npx downloads the tool from [npm](https://www.npmjs.com/package/@velist/coding-wrapped). Node.js 22.15+ or 24+ is recommended. The current `main` branch preview also runs with `npm run demo`. The npm registry still serves the previous release while this pricing and visual pass is being reviewed.
 
 By default it merges native Agent logs, Magpie `~/.config/magpie/usage.jsonl` and CC Switch `~/.cc-switch/cc-switch.db`. When the same session appears in several ledgers, native records with prompt history win and external ledgers only fill missing token usage. Inspect one source with `--source native`, `--source magpie` or `--source cc-switch`.
 
 ## See the dossier
 
 <p align="center">
-  <a href="#generate-your-dossier"><img src="./docs/readme/en/demo.gif" width="302" alt="Nine-page Human × AI dossier walkthrough."></a>
-  <img src="./docs/readme/en/poster.png" width="368" alt="English ID card example with agent, model, activity and phrase evidence.">
+  <a href="#generate-your-dossier"><img src="./docs/readme/en/demo.gif" width="302" alt="Nine-page annual AI spend board walkthrough."></a>
+  <img src="./docs/readme/en/poster.png" width="368" alt="English annual AI spend board with model shares and monthly stacked bars.">
 </p>
 
-> **After-Hours Resident** · 41% of activity happened after hours. The latest record stopped at 08.14 03:47. The terminal stayed on until dawn.
+> **How much did I spend on AI? ¥3,547.06** · Estimated from public API list prices for identified models.
 >
-> Annual line　08.14. Busiest day, latest night.
+> October was the peak month. Cache reuse saved an estimated ¥1,859, while 19.4M unattributed tokens stay separate.
 
 Try the built-in sample with `--demo`.
 
@@ -41,23 +41,23 @@ Try the built-in sample with `--demo`.
 npx @velist/coding-wrapped --demo
 ```
 
-Select **Open dossier**, swipe or use the arrow keys. The sample contains **412 sessions**. Tap the total to switch between tokens, novel-length reads and API estimate. Tap an Agent to expand its model evidence. Tap the verification stamp to replay its animation.
+Select **See the numbers**, swipe or use the arrow keys. The sample contains **412 sessions**. Tap the total to switch between tokens, novel-length reads and API estimate. Tap an Agent to expand its model evidence. On page 8, switch between CNY / USD and model / billing-item views, then tap a month to inspect its spend.
 
-The final page generates a 1080 × 1920 Human × AI ID card. Pages without evidence are skipped. Press `Ctrl+C` in the terminal to stop the server.
+The final page generates a 1080 × 1920 spend board. Pages without evidence are skipped. Press `Ctrl+C` in the terminal to stop the server.
 
 <p align="center">
-  <img src="./docs/readme/en/trio.webp" width="100%" alt="Command ratio, annual verdict and ID card export."
+  <img src="./docs/readme/en/trio.webp" width="100%" alt="Totals, annual spend and share board export."
 </p>
 
 <details>
 <summary><b>Open the nine-page summary</b></summary>
 
-![Dossier cover, total, command ratio, compute ledger, Agent map, 24-hour curve, communication, annual verdict and ID card](./docs/readme/en/pages.webp)
+![Cover, totals, compute structure, Agent map, 24-hour curve, communication, annual spend and share board](./docs/readme/en/pages.webp)
 
 ```text
-2026 HUMAN × AI DOSSIER · DEMO DATA
+2026 ANNUAL AI SPEND BOARD · DEMO DATA
 ───────────────────────────────────
-Annual verdict    After-Hours Resident
+Annual spend      ¥3,547.06
 Total usage       148.6M tokens
 Sessions          412
 Lead crew         Claude Code · 68%
@@ -65,25 +65,36 @@ Top model         Claude Opus 4.5
 Latest record     08.14 03:47
 Command ratio     1 prompt / 3.4 turns
 Polite / fixes    127 / 89
+Peak month        October · ¥899
+Unpriced usage    19.4M tokens
 ───────────────────────────────────
-2026 archived. Compare again next year.
+Public API estimate · not an actual bill
 ```
 
 </details>
 
-## Same total, different dossier
+## Same tokens, different spend structure
 
-These three simulated ID cards use the same total token count. Their profiles change with compute structure, model topology and work rhythm.
+These three simulated cards use the same total token count. Model price, output share, cache reuse and active months change the final amount.
 
-![Three ID cards with the same total and different output, cache and multi-model profiles.](./docs/readme/en/compare.webp)
+![Three spend structure cards with different flagship, cache and multi-model profiles.](./docs/readme/en/compare.webp)
 
 - Input, output, cache reads and cache writes create different compute labels.
 - Agent count, model count, shares and cross-tool reuse create different crew maps.
 - Command ratio, longest session, after-hours share, streak length and polite/fix phrases create different lines.
-- The main title, two runners-up, annual line and dossier note use separate signals to reduce repetition.
+- The main title, two runners-up, annual line and spend conclusion use separate signals to reduce repetition.
 - The same logs always produce the same result. Copy is deterministic.
 
-[See title rules](./src/persona.ts) · [See dossier copy rules](./src/receipt.ts)
+[See title rules](./src/persona.ts) · [See page copy rules](./src/receipt.ts)
+
+## Spend estimate rules
+
+Page 8 is an offline estimate. Only tokens with an explicit model name and a matching embedded price are priced. Input, output, cache reads and cache writes are calculated separately. Missing model names, models without an embedded price and cache-write fields without a comparable public rate remain listed separately.
+
+- CNY is the default display, with USD available from the amount button. The demo uses a fixed `1 USD = 7.25 CNY`.
+- Monthly bars use the month of each locally recorded session start.
+- The result is an offline estimate from public API list prices. It is not a subscription charge, plan allowance or provider invoice.
+- The embedded table is dated `2026-12` and references [OpenAI API pricing](https://developers.openai.com/api/docs/pricing), [Anthropic list prices](https://www-cdn.anthropic.com/files/4zrzovbb/website/3684c2faafb97418665782cea0001f439f74b1d2.pdf) and [DeepSeek pricing](https://api-docs.deepseek.com/quick_start/pricing/).
 
 ## Annual titles
 

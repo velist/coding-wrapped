@@ -4,7 +4,7 @@ import { demoReport } from "../src/demo.js";
 import { renderHtml } from "../src/html.js";
 import { pickPersona } from "../src/persona.js";
 import { assertReportPrivacy, looksSensitive } from "../src/privacy.js";
-import { estimateCostUsd } from "../src/pricing.js";
+import { estimateCostUsd, priceFor } from "../src/pricing.js";
 import { buildReport } from "../src/stats.js";
 import type { AdapterScan } from "../src/types.js";
 
@@ -107,7 +107,9 @@ test("demo report matches the reference receipt numbers and stays private", () =
   assert.equal(report.demo, true);
   assert.equal(report.totals.tokens, 148_600_000);
   assert.equal(report.totals.booksSanti, 185);
-  assert.equal(report.totals.estimatedCostUsd, 1240);
+  assert.equal(report.totals.estimatedCostUsd, 489.25);
+  assert.equal(report.spend?.peakMonth, 10);
+  assert.equal(report.spend?.unpriced.missingModelTokens, 19_400_000);
   assert.equal(report.favoriteAgent?.share, 0.68);
   assert.equal(report.persona.zh, "凌晨终端常驻");
   assert.match(report.persona.zhLine, /41%.*08.14 03:47/);
@@ -146,4 +148,20 @@ test("pricing table estimates a positive offline bill", () => {
     cacheWrite: 0,
   });
   assert.equal(cost > 0, true);
+});
+
+test("unknown model ids remain outside the spend estimate", () => {
+  assert.equal(priceFor("some-new-model-2099"), null);
+  const at = Date.parse("2026-03-14T12:00:00Z");
+  const scan: AdapterScan = {
+    id: "codex", label: "Codex CLI", detected: true, warnings: [], coverageStart: at, coverageEnd: at,
+    sessions: [{
+      agent: "codex", sessionKey: "unknown", startedAt: at, endedAt: at, activity: [at], model: "some-new-model-2099",
+      tokens: { input: 1000, output: 200, cacheRead: 300, cacheWrite: 0 }, turns: 1, prompts: 1, polite: 0, pushback: 0,
+    }],
+  };
+  const report = buildReport([scan], 2026);
+  assert.equal(report.totals.estimatedCostUsd, 0);
+  assert.equal(report.spend?.unpriced.unlistedModelTokens, 1500);
+  assert.equal(report.spend?.monthly[2].tokens, 1500);
 });

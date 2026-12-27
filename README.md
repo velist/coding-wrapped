@@ -1,16 +1,16 @@
 <p align="center">
-  <a href="#长什么样"><img src="./docs/readme/zh/hero.webp" width="100%" alt="2026 人机年度档案与身份鉴定卡。"></a>
+  <a href="#长什么样"><img src="./docs/readme/zh/hero.webp" width="100%" alt="2026 AI 年度花费看板与分享图。"></a>
 </p>
 
 <h1 align="center">Coding Wrapped</h1>
 
 <p align="center">
-  这一年，代码谁写的，日志都记着。<br>
-  本地扫描 24 款 Coding Agent，把你的 Token、搭子、作息和口癖，做成最多 9 页的年度档案和一张群聊对账卡。
+  今年，我给 AI 花了多少钱？<br>
+  本地扫描 24 款 Coding Agent，把 Token、模型、缓存、作息和沟通方式，做成 9 页互动数据看板和一张分享图。
 </p>
 
 <p align="center">
-  <a href="#长什么样">18 秒演示</a> ·
+  <a href="#长什么样">9 页演示</a> ·
   <a href="#生成我的档案">生成我的档案</a> ·
   <a href="#支持的-agent">数据源</a> ·
   <a href="./README.en.md">English</a>
@@ -20,20 +20,20 @@
 npx @velist/coding-wrapped
 ```
 
-在写代码的电脑上运行。首次使用时，npx 会从 [npm](https://www.npmjs.com/package/@velist/coding-wrapped) 下载工具。建议使用 Node.js 22.15+ 或 24+。
+在写代码的电脑上运行。首次使用时，npx 会从 [npm](https://www.npmjs.com/package/@velist/coding-wrapped) 下载工具。建议使用 Node.js 22.15+ 或 24+。当前仓库 `main` 的花费看板预览可用 `npm run demo` 查看，npm registry 仍保留上一版，方便先核对这轮视觉和计价口径。
 
 默认合并本机 Agent 日志、Magpie `~/.config/magpie/usage.jsonl` 和 CC Switch `~/.cc-switch/cc-switch.db`。同一会话有多份记录时，优先保留能读到提问内容的原生日志，外部账本只补原生日志缺少的 Token。需要单独核对某一份来源时，可以使用 `--source native`、`--source magpie` 或 `--source cc-switch`。
 
 ## 长什么样
 
 <p align="center">
-  <a href="#生成我的档案"><img src="./docs/readme/zh/demo.gif" width="302" alt="9 页人机年度档案翻页演示。"></a>
-  <img src="./docs/readme/zh/poster.png" width="368" alt="中文身份鉴定卡示例。Claude Code 占 68%，最晚记录 03:47，客气词 127 次，较真词 89 次。">
+  <a href="#生成我的档案"><img src="./docs/readme/zh/demo.gif" width="302" alt="9 页 AI 年度花费看板翻页演示。"></a>
+  <img src="./docs/readme/zh/poster.png" width="368" alt="中文年度 AI 花费分享图示例，包含模型分项和月度堆叠柱状图。">
 </p>
 
-> **凌晨终端常驻** · 夜间记录占 41%，最晚停在 08.14 03:47。天快亮了，终端还没有合上。
+> **今年，我给 AI 花了 ¥3,547.06** · 按已识别模型的公开 API 标准价估算。
 >
-> 年度一句话对账　08.14，全年最忙，也全年最晚。
+> 10 月是峰值月，缓存复用估算省下约 ¥1,859，另有 1,940 万未署名 Token 单独保留。
 
 想先看看完整流程，运行下面的命令。`--demo` 只使用内置样例。
 
@@ -41,23 +41,23 @@ npx @velist/coding-wrapped
 npx @velist/coding-wrapped --demo
 ```
 
-点「拆封档案」，上下滑动或用方向键翻页。这张示例档案有 **412 场会话**。点总量切换 Token、《三体》遍数和 API 估价，点 Agent 展开它记录过的模型，点核验章可以重放盖章动效。
+点「开始查看」，上下滑动或用方向键翻页。这张示例看板有 **412 场会话**。点总量切换 Token、《三体》遍数和 API 估价，点 Agent 展开模型证据。第 8 页可以切换人民币 / 美元、按模型 / 按计费项查看，并点击月份查看当月花费。
 
-最后一页会直接生成 1080 × 1920 身份鉴定卡。没有证据的页面会自动跳过。回到终端按 `Ctrl+C` 退出。
+最后一页会生成 1080 × 1920 花费分享图。没有证据的页面会自动跳过。回到终端按 `Ctrl+C` 退出。
 
 <p align="center">
-  <img src="./docs/readme/zh/trio.webp" width="100%" alt="指挥杠杆、年度鉴定和身份卡下载示例。">
+  <img src="./docs/readme/zh/trio.webp" width="100%" alt="总量、年度花费和分享图示例。">
 </p>
 
 <details>
 <summary><b>展开 9 页静态总览和文字摘要</b></summary>
 
-![档案封面、年度体量、指挥杠杆、算力账本、搭子阵营、24 小时曲线、沟通姿态、年度鉴定和身份卡](./docs/readme/zh/pages.webp)
+![封面、总量、算力结构、Agent 阵营、24 小时曲线、沟通姿态、年度花费和分享图](./docs/readme/zh/pages.webp)
 
 ```text
-2026 人机年度档案 · 示例数据
+2026 AI 年度花费看板 · 示例数据
 ──────────────────────────────
-年度鉴定      凌晨终端常驻
+年度花费      ¥3,547.06
 全年用量      1.49 亿 Token
 会话总数      412 场
 主力搭子      Claude Code · 68%
@@ -65,25 +65,36 @@ npx @velist/coding-wrapped --demo
 最晚记录      08.14 03:47
 指挥杠杆      1 条消息 / 3.4 轮
 客气 / 较真   127 / 89 次
+花费峰值      10 月 · ¥899
+未计价用量    1,940 万 Token
 ──────────────────────────────
-2026 已归档，明年继续对账
+按公开 API 标准价估算 · 不是实际账单
 ```
 
 </details>
 
-## 同样 1.49 亿 Token，为什么三个人的档案完全不同？
+## 同样的 Token，为什么花费结构会不同？
 
-下面三张都是模拟鉴定卡。总量相同，个人画像来自不同的算力结构、模型拓扑和使用节奏。
+下面三张都是模拟数据卡。总量可以相同，模型单价、输出比例、缓存复用和活跃月份会让最后一行金额完全不同。
 
-![同样 Token 总量的三张身份鉴定卡。分别偏向输出、缓存和多模型协作。](./docs/readme/zh/compare.webp)
+![同样 Token 总量的三张花费结构卡。分别偏向旗舰模型、缓存复用和多模型协作。](./docs/readme/zh/compare.webp)
 
 - 输入、输出、缓存读取、缓存写入比例会生成不同的算力标签。
 - Agent 数量、模型数量、模型份额和跨工具复用关系会生成不同的搭子格局。
 - 指挥杠杆、最长会话、夜间占比、连签天数和客气/较真词会生成不同的个人短评。
-- 主称号、最多两个副称号、一句话对账和档案补记分别使用不同维度，尽量避免撞车。
+- 主称号、最多两个副称号、一句话短评和花费结论分别使用不同维度，尽量避免撞车。
 - 同一份日志重复运行，结果保持一致，不使用随机文案决定结果。
 
-[查看称号与年度短评规则](./src/persona.ts) · [查看档案文案规则](./src/receipt.ts)
+[查看称号与年度短评规则](./src/persona.ts) · [查看页面文案规则](./src/receipt.ts)
+
+## 花费估算口径
+
+第 8 页展示的是离线估算值。程序只给有明确模型名、且命中内置价表的 Token 计价。输入、输出、缓存读取和缓存写入分开计算，未署名模型、暂无内置价表的模型以及没有可比缓存写入价的字段会单独列出。
+
+- 默认显示人民币，同时保留美元金额。演示固定使用 `1 USD = 7.25 CNY`。
+- 月度柱状图按本机记录的会话开始月份归属。
+- 这是公开 API 标准价的离线估算，不等于订阅费用、套餐额度或服务商实际扣款。
+- 价表基准为 `2026-12`，参考 [OpenAI API pricing](https://developers.openai.com/api/docs/pricing)、[Anthropic list prices](https://www-cdn.anthropic.com/files/4zrzovbb/website/3684c2faafb97418665782cea0001f439f74b1d2.pdf) 和 [DeepSeek pricing](https://api-docs.deepseek.com/quick_start/pricing/)。
 
 ## 年度称号
 
