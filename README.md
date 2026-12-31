@@ -246,8 +246,9 @@ npm start
 
 `npm start` 在 `PORT` 指定的端口（默认 `3000`）提供示例预览，只使用内置数据。从源码运行个人档案可在 `npm ci` 后执行 `node dist/cli.js --lan`。运行 `npm pack` 可生成本地安装包。
 
-## License
+## 致谢与许可
 
-[MIT](./LICENSE) · 内置二维码库 [qrcode-generator](./vendor/LICENSE.qrcode-generator) 同样采用 MIT 许可。
+- **许可：** [MIT](./LICENSE) · 内置二维码库 [qrcode-generator](./vendor/LICENSE.qrcode-generator) 同样采用 MIT 许可。
+- **友情链接：** [LINUX DO](https://linux.do/) - 一个面向技术爱好者的中文社区，本项目链接并认可 LINUX DO，欢迎佬友交流和反馈。
 
 2026 已归档，明年继续对账。喜欢这份档案，欢迎给 [Coding Wrapped 点个 Star](https://github.com/velist/coding-wrapped)。
