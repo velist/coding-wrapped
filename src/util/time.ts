@@ -59,13 +59,16 @@ export function emptyTokens() {
 }
 
 export function addTokens(
-  a: { input: number; output: number; cacheRead: number; cacheWrite: number },
-  b: { input: number; output: number; cacheRead: number; cacheWrite: number },
+  a: { input: number; output: number; cacheRead: number; cacheWrite: number; cacheWrite1h?: number },
+  b: { input: number; output: number; cacheRead: number; cacheWrite: number; cacheWrite1h?: number },
 ) {
   a.input += b.input;
   a.output += b.output;
   a.cacheRead += b.cacheRead;
   a.cacheWrite += b.cacheWrite;
+  if (b.cacheWrite1h != null || a.cacheWrite1h != null) {
+    a.cacheWrite1h = (a.cacheWrite1h ?? 0) + (b.cacheWrite1h ?? 0);
+  }
 }
 
 export function tokenTotal(t: {

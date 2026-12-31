@@ -21,11 +21,76 @@ function mergeExternalUsage(native: SessionRecord, external: SessionRecord) {
     );
   }
   if (!native.model) native.model = external.model;
+  if (external.cacheUnknownTokens != null) native.cacheUnknownTokens = external.cacheUnknownTokens;
+  if (external.cacheUnknownCalls != null) native.cacheUnknownCalls = external.cacheUnknownCalls;
   native.turns = Math.max(native.turns, external.turns);
   native.startedAt = Math.min(native.startedAt || external.startedAt, external.startedAt || native.startedAt);
   native.endedAt = Math.max(native.endedAt, external.endedAt);
   native.activity = [...new Set([...native.activity, ...external.activity])].sort((a, b) => a - b);
   native.requestIds = [...new Set([...(native.requestIds ?? []), ...(external.requestIds ?? [])])];
+}
+
+function mirrorModelKey(model: string): string {
+  return model.trim().toLowerCase().split("/").pop() ?? "";
+}
+
+function sessionModelTotals(session: SessionRecord): Map<string, number> {
+  const entries = session.modelUsage && session.modelUsage.size
+    ? [...session.modelUsage.entries()]
+    : [[session.model, session.tokens] as [string, SessionRecord["tokens"]]];
+  const totals = new Map<string, number>();
+  for (const [model, tokens] of entries) {
+    const key = mirrorModelKey(model);
+    if (!key) continue;
+    totals.set(key, (totals.get(key) ?? 0) + tokenTotal(tokens));
+  }
+  return totals;
+}
+
+/**
+ * A native transcript can be mirrored by Magpie request rows or by CC
+ * Switch's daily session rollups. When the complete Agent/model total agrees
+ * within a tiny rounding margin, the native transcript is the preferred copy.
+ * Mixed-model or partly unattributed sessions stay untouched.
+ */
+function dropExactNativeMirrors(native: SessionRecord[], external: SessionRecord[]): SessionRecord[] {
+  const nativeTotals = new Map<string, number>();
+  for (const session of native) {
+    for (const [model, tokens] of sessionModelTotals(session)) {
+      const key = `${session.agent}\u001f${model}`;
+      nativeTotals.set(key, (nativeTotals.get(key) ?? 0) + tokens);
+    }
+  }
+
+  const candidates = external.filter((session) => {
+    if (session.source === "cc-switch") {
+      const events = session.usageEvents;
+      if (!events?.length || !events.every((event) => event.rollup)) return false;
+    } else if (session.source !== "magpie") {
+      return false;
+    }
+    const modelTotals = sessionModelTotals(session);
+    return modelTotals.size === 1 && tokenTotal(session.tokens) === [...modelTotals.values()][0];
+  });
+  const grouped = new Map<string, { sessions: SessionRecord[]; tokens: number }>();
+  for (const session of candidates) {
+    const [model, tokens] = [...sessionModelTotals(session).entries()][0];
+    const key = `${session.agent}\u001f${model}`;
+    const group = grouped.get(key) ?? { sessions: [], tokens: 0 };
+    group.sessions.push(session);
+    group.tokens += tokens;
+    grouped.set(key, group);
+  }
+  const dropped = new Set<SessionRecord>();
+  for (const [key, group] of grouped) {
+    const nativeTokens = nativeTotals.get(key) ?? 0;
+    if (!nativeTokens) continue;
+    const tolerance = Math.max(1_000, nativeTokens * 0.001);
+    if (Math.abs(group.tokens - nativeTokens) <= tolerance) {
+      group.sessions.forEach((session) => dropped.add(session));
+    }
+  }
+  return external.filter((session) => !dropped.has(session));
 }
 
 /**
@@ -35,7 +100,7 @@ function mergeExternalUsage(native: SessionRecord, external: SessionRecord) {
  */
 export function dedupeSessions(sessions: SessionRecord[]): SessionRecord[] {
   const native = sessions.filter((session) => sourceRank(session) === 3);
-  const external = sessions.filter((session) => sourceRank(session) < 3);
+  const external = dropExactNativeMirrors(native, sessions.filter((session) => sourceRank(session) < 3));
   const nativeByKey = new Map<string, SessionRecord[]>();
   const externalByKey = new Map<string, SessionRecord[]>();
   const result = [...native];
@@ -128,6 +193,7 @@ export function buildReport(
   let output = 0;
   let cacheRead = 0;
   let cacheWrite = 0;
+  let cacheUnknownTokens = 0;
   let prompts = 0;
   let turns = 0;
   let polite = 0;
@@ -154,6 +220,7 @@ export function buildReport(
     output += session.tokens.output;
     cacheRead += session.tokens.cacheRead;
     cacheWrite += session.tokens.cacheWrite;
+    cacheUnknownTokens += session.cacheUnknownTokens ?? 0;
     prompts += session.prompts;
     turns += session.turns;
     // Some sources retain only usage or only prompt history. Neither can establish a ratio.
@@ -385,7 +452,7 @@ export function buildReport(
     if (!busiestWeek || tokens > busiestWeek.tokens) busiestWeek = { label, tokens: Math.round(tokens) };
   }
 
-  const cacheDenom = input + cacheRead + cacheWrite;
+  const cacheDenom = input + cacheRead + cacheWrite - cacheUnknownTokens;
   const cacheHitRate = cacheDenom > 0 ? cacheRead / cacheDenom : 0;
   const detected = [...new Set(sessions.map((session) => session.agent))]
     .map((id) => ({ id, label: AGENT_LABELS[id] }));
@@ -413,6 +480,7 @@ export function buildReport(
       output,
       cacheRead,
       cacheWrite,
+      cacheUnknownTokens,
       sessions: sessions.length,
       prompts,
       turns,

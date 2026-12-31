@@ -8,6 +8,8 @@ export interface ModelPrice {
   cacheRead: number;
   /** null means the provider does not publish a directly comparable write price. */
   cacheWrite: number | null;
+  /** Optional 1-hour cache-write price, in USD per 1M tokens. */
+  cacheWrite1h?: number | null;
 }
 
 /** The price-table month shown in the report disclaimer. */
@@ -22,12 +24,12 @@ export const USD_TO_CNY = 7.25;
  */
 export const PRICE_TABLE: ModelPrice[] = [
   // Anthropic, standard API rates per 1M tokens.
-  { match: /claude[-_ ]?opus[-_ ]?4[._-]?5/i, input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 },
-  { match: /claude[-_ ]?sonnet[-_ ]?4[._-]?5/i, input: 3, output: 15, cacheRead: 0.3, cacheWrite: 3.75 },
-  { match: /claude[-_ ]?haiku[-_ ]?4[._-]?5/i, input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1.25 },
-  { match: /claude[-_ ]?opus/i, input: 15, output: 75, cacheRead: 1.5, cacheWrite: 18.75 },
-  { match: /claude[-_ ]?sonnet/i, input: 3, output: 15, cacheRead: 0.3, cacheWrite: 3.75 },
-  { match: /claude[-_ ]?haiku/i, input: 0.8, output: 4, cacheRead: 0.08, cacheWrite: 1 },
+  { match: /claude[-_ ]?opus[-_ ]?4[._-]?5/i, input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25, cacheWrite1h: 10 },
+  { match: /claude[-_ ]?sonnet[-_ ]?4[._-]?5/i, input: 3, output: 15, cacheRead: 0.3, cacheWrite: 3.75, cacheWrite1h: 6 },
+  { match: /claude[-_ ]?haiku[-_ ]?4[._-]?5/i, input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1.25, cacheWrite1h: 2 },
+  { match: /claude[-_ ]?opus/i, input: 15, output: 75, cacheRead: 1.5, cacheWrite: 18.75, cacheWrite1h: 30 },
+  { match: /claude[-_ ]?sonnet/i, input: 3, output: 15, cacheRead: 0.3, cacheWrite: 3.75, cacheWrite1h: 6 },
+  { match: /claude[-_ ]?haiku/i, input: 0.8, output: 4, cacheRead: 0.08, cacheWrite: 1, cacheWrite1h: 1.6 },
 
   // OpenAI, short-context standard rates. OpenAI does not list cache-write
   // tokens for these entries, so a cache-write count remains explicitly
@@ -60,6 +62,7 @@ export interface TokenParts {
   output: number;
   cacheRead: number;
   cacheWrite: number;
+  cacheWrite1h?: number;
 }
 
 export interface CostBreakdownUsd {
@@ -89,8 +92,15 @@ export function estimateCostBreakdownUsd(model: string, tokens: TokenParts): Cos
   const input = tokens.input * price.input / 1_000_000;
   const output = tokens.output * price.output / 1_000_000;
   const cacheRead = tokens.cacheRead * price.cacheRead / 1_000_000;
-  const cacheWrite = price.cacheWrite == null ? 0 : tokens.cacheWrite * price.cacheWrite / 1_000_000;
+  const cacheWrite1h = Math.min(Math.max(0, tokens.cacheWrite1h ?? 0), Math.max(0, tokens.cacheWrite));
+  const cacheWrite5m = Math.max(0, tokens.cacheWrite - cacheWrite1h);
+  const cacheWrite = price.cacheWrite == null ? 0
+    : cacheWrite5m * price.cacheWrite / 1_000_000 +
+      (price.cacheWrite1h == null ? 0 : cacheWrite1h * price.cacheWrite1h / 1_000_000);
   const total = input + output + cacheRead + cacheWrite;
+  const unsupportedCacheWriteTokens = price.cacheWrite == null
+    ? tokens.cacheWrite
+    : price.cacheWrite1h == null ? cacheWrite1h : 0;
   return {
     input,
     output,
@@ -98,7 +108,7 @@ export function estimateCostBreakdownUsd(model: string, tokens: TokenParts): Cos
     cacheWrite,
     total,
     cacheSaved: tokens.cacheRead * Math.max(0, price.input - price.cacheRead) / 1_000_000,
-    unsupportedCacheWriteTokens: price.cacheWrite == null ? tokens.cacheWrite : 0,
+    unsupportedCacheWriteTokens,
   };
 }
 

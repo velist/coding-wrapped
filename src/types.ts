@@ -62,6 +62,16 @@ export interface TokenBucket {
   output: number;
   cacheRead: number;
   cacheWrite: number;
+  /** Subset of cacheWrite kept by Magpie for Anthropic's 1-hour cache TTL. */
+  cacheWrite1h?: number;
+}
+
+export interface UsageEvent {
+  at: number;
+  tokens: TokenBucket;
+  model: string;
+  requestId?: string;
+  rollup?: boolean;
 }
 
 export interface SessionRecord {
@@ -77,6 +87,11 @@ export interface SessionRecord {
   /** Per-call attribution. The empty key holds usage without a reported model. */
   modelUsage?: Map<string, TokenBucket>;
   tokens: TokenBucket;
+  /** Request-level evidence used to reconcile overlapping external ledgers. */
+  usageEvents?: UsageEvent[];
+  /** Prompt tokens from calls whose provider did not report cache information. */
+  cacheUnknownTokens?: number;
+  cacheUnknownCalls?: number;
   turns: number;
   prompts: number;
   polite: number;
@@ -205,6 +220,8 @@ export interface WrappedReport {
     output: number;
     cacheRead: number;
     cacheWrite: number;
+    /** Magpie excludes these prompt tokens from its cache-hit denominator. */
+    cacheUnknownTokens?: number;
     sessions: number;
     prompts: number;
     turns: number;

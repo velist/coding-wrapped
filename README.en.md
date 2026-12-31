@@ -22,7 +22,7 @@ npx @velist/coding-wrapped
 
 Run it on the computer where you code. On first use, npx downloads the tool from [npm](https://www.npmjs.com/package/@velist/coding-wrapped). Node.js 22.15+ or 24+ is recommended. The current `main` branch preview also runs with `npm run demo`. The npm registry includes this pricing and visual pass.
 
-By default it merges native Agent logs, Magpie `~/.config/magpie/usage.jsonl` and CC Switch `~/.cc-switch/cc-switch.db`. When the same session appears in several ledgers, native records with prompt history win and external ledgers only fill missing token usage. Inspect one source with `--source native`, `--source magpie` or `--source cc-switch`.
+By default it merges native Agent logs, Magpie `~/.config/magpie/usage.jsonl` plus its `usage-archive/` rotated parts, and CC Switch `~/.cc-switch/cc-switch.db` from both `proxy_request_logs` and `usage_daily_rollups`. When the same session appears in several ledgers, native records with prompt history win and external ledgers only fill missing token usage. Cross-ledger requests are deduplicated by prompt total, output total and a ten-minute window. Complete Agent/model totals that match native mirror ledgers are also removed. Inspect one source with `--source native`, `--source magpie` or `--source cc-switch`.
 
 ## See the dossier
 
@@ -89,7 +89,7 @@ These three simulated cards use the same total token count. Model price, output 
 
 ## Spend estimate rules
 
-Page 8 is an offline estimate. Only tokens with an explicit model name and a matching embedded price are priced. Input, output, cache reads and cache writes are calculated separately. Missing model names, models without an embedded price and cache-write fields without a comparable public rate remain listed separately.
+Page 8 is an offline estimate. Only tokens with an explicit model name and a matching embedded price are priced. Input, output, cache reads and cache writes are calculated separately. Magpie-marked Anthropic one-hour cache writes use the corresponding public one-hour rate. Missing model names, models without an embedded price and cache-write fields without a comparable public rate remain listed separately.
 
 - CNY is the default display, with USD available from the amount button. The demo uses a fixed `1 USD = 7.25 CNY`.
 - Monthly bars use the month of each locally recorded session start.
@@ -121,18 +121,18 @@ npx @velist/coding-wrapped --diagnose
 npx @velist/coding-wrapped --lan
 ```
 
-`--diagnose` lists native logs, Magpie and CC Switch independently. Model preference uses Magpie `served` and CC Switch `model`, never `provider` or a requested alias. CC Switch `input_token_semantics` is respected when reconstructing fresh input, cache reads and cache writes.
+`--diagnose` lists native logs, Magpie and CC Switch independently. Model preference uses Magpie `served` and CC Switch `model`, never `provider` or a requested alias. Magpie includes the current log and `usage-archive/usage-*.jsonl` or `.jsonl.gz` parts. CC Switch includes request details and historical daily rollups. Its `input_token_semantics` is respected when reconstructing fresh input, cache reads and cache writes.
 
 For a computer-only view, run `npx @velist/coding-wrapped`.
 
 <details>
-<summary>Download the 1.4.1 package for offline use</summary>
+<summary>Download the 1.4.2 package for offline use</summary>
 
-On an online computer, run `npm pack @velist/coding-wrapped@1.4.1`. Move the `.tgz` file to a Node.js computer and run:
+On an online computer, run `npm pack @velist/coding-wrapped@1.4.2`. Move the `.tgz` file to a Node.js computer and run:
 
 ```bash
-npx --offline --yes ./velist-coding-wrapped-1.4.1.tgz --diagnose
-npx --offline --yes ./velist-coding-wrapped-1.4.1.tgz --lan
+npx --offline --yes ./velist-coding-wrapped-1.4.2.tgz --diagnose
+npx --offline --yes ./velist-coding-wrapped-1.4.2.tgz --lan
 ```
 
 </details>
@@ -171,8 +171,8 @@ With multiple network adapters, choose the computer’s Wi-Fi address in the dia
 | `--diagnose` | List coverage, sessions, tokens and models for every source, then exit |
 | `--source auto` | Merge native logs, Magpie and CC Switch, the default |
 | `--source native` | Read only native Agent logs |
-| `--source magpie` | Read Magpie `usage.jsonl` |
-| `--source cc-switch` | Read CC Switch `proxy_request_logs` |
+| `--source magpie` | Read Magpie's current log and rotated `usage-archive` parts |
+| `--source cc-switch` | Read CC Switch `proxy_request_logs` and `usage_daily_rollups` |
 | `--year 2026` | Select the year, default 2026 |
 | `--port 4173` | Port, default random |
 | `--no-open` | Do not open the browser automatically |
@@ -210,7 +210,7 @@ The scanner supports Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Kimi Code
 23. MiniMax Code — Magpie `agent=minimax-code` or CC Switch `app_type=mcode`.
 24. ZCode — Magpie `agent=zcode` or CC Switch `app_type=zcode`.
 
-Magpie reads request-level `t`, `agent`, `served`, `in`, `out`, `cache_read`, `cache_write`, `session` and `response_id`. CC Switch reads `proxy_request_logs`, maps `app_type` to an Agent, aggregates by `session_id` and supports older columns. Cross-source records use a ten-minute deduplication window.
+Magpie reads request-level `t`, `agent`, `served`, `in`, `out`, `cache_read`, `cache_write`, `cache_write_1h`, `cache_unknown`, `session` and `response_id` from the live log and rotated parts. CC Switch reads `proxy_request_logs` and `usage_daily_rollups`, maps `app_type` to an Agent, aggregates by `session_id` and supports older columns. Cross-source records use a ten-minute deduplication window.
 
 </details>
 

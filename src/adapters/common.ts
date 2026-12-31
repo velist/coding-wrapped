@@ -83,6 +83,9 @@ export function addUsage(session: SessionRecord, tokens: TokenBucket, model = ""
     output: Math.max(0, tokens.output),
     cacheRead: Math.max(0, tokens.cacheRead),
     cacheWrite: Math.max(0, tokens.cacheWrite),
+    ...(tokens.cacheWrite1h != null
+      ? { cacheWrite1h: Math.min(Math.max(0, tokens.cacheWrite1h), Math.max(0, tokens.cacheWrite)) }
+      : {}),
   };
   if (!tokenTotal(usage)) return;
   addTokens(session.tokens, usage);

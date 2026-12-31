@@ -5,8 +5,8 @@ import { renderHtml } from "../src/html.js";
 import { pickPersona } from "../src/persona.js";
 import { assertReportPrivacy, looksSensitive } from "../src/privacy.js";
 import { estimateCostUsd, priceFor } from "../src/pricing.js";
-import { buildReport } from "../src/stats.js";
-import type { AdapterScan } from "../src/types.js";
+import { buildReport, dedupeSessions } from "../src/stats.js";
+import type { AdapterScan, SessionRecord } from "../src/types.js";
 
 test("night titles need repeat activity and quote the recorded time", () => {
   const report = demoReport();
@@ -150,6 +150,17 @@ test("pricing table estimates a positive offline bill", () => {
   assert.equal(cost > 0, true);
 });
 
+test("Magpie's Anthropic 1-hour cache writes use the 1-hour public rate", () => {
+  const fiveMinute = estimateCostUsd("claude-sonnet-4-5", {
+    input: 0, output: 0, cacheRead: 0, cacheWrite: 1_000_000,
+  });
+  const oneHour = estimateCostUsd("claude-sonnet-4-5", {
+    input: 0, output: 0, cacheRead: 0, cacheWrite: 1_000_000, cacheWrite1h: 1_000_000,
+  });
+  assert.equal(fiveMinute, 3.75);
+  assert.equal(oneHour, 6);
+});
+
 test("unknown model ids remain outside the spend estimate", () => {
   assert.equal(priceFor("some-new-model-2099"), null);
   const at = Date.parse("2026-03-14T12:00:00Z");
@@ -164,4 +175,37 @@ test("unknown model ids remain outside the spend estimate", () => {
   assert.equal(report.totals.estimatedCostUsd, 0);
   assert.equal(report.spend?.unpriced.unlistedModelTokens, 1500);
   assert.equal(report.spend?.monthly[2].tokens, 1500);
+});
+
+test("native totals suppress exact Magpie and CC Switch rollup mirrors", () => {
+  const at = Date.parse("2026-05-01T12:00:00Z");
+  const native: SessionRecord = {
+    agent: "opencode", sessionKey: "native", source: "native", startedAt: at, endedAt: at,
+    model: "deepseek-v4-flash-free", modelUsage: new Map([
+      ["deepseek-v4-flash-free", { input: 900, output: 100, cacheRead: 0, cacheWrite: 0 }],
+    ]),
+    tokens: { input: 900, output: 100, cacheRead: 0, cacheWrite: 0 },
+    turns: 1, prompts: 1, polite: 0, pushback: 0, activity: [at],
+  };
+  const magpie: SessionRecord = {
+    agent: "opencode", sessionKey: "magpie", source: "magpie", startedAt: at, endedAt: at,
+    model: "deepseek-v4-flash-free", modelUsage: new Map([
+      ["deepseek-v4-flash-free", { input: 500, output: 50, cacheRead: 0, cacheWrite: 0 }],
+    ]),
+    tokens: { input: 500, output: 50, cacheRead: 0, cacheWrite: 0 },
+    turns: 1, prompts: 0, polite: 0, pushback: 0, activity: [at],
+  };
+  const magpie2 = { ...magpie, sessionKey: "magpie-2", tokens: { input: 400, output: 50, cacheRead: 0, cacheWrite: 0 },
+    modelUsage: new Map([["deepseek-v4-flash-free", { input: 400, output: 50, cacheRead: 0, cacheWrite: 0 }]]) };
+  const rollup: SessionRecord = {
+    agent: "opencode", sessionKey: "rollup", source: "cc-switch", startedAt: at, endedAt: at,
+    model: "deepseek-v4-flash-free", tokens: { input: 900, output: 100, cacheRead: 0, cacheWrite: 0 },
+    turns: 2, prompts: 0, polite: 0, pushback: 0, activity: [at],
+    usageEvents: [
+      { at, model: "deepseek-v4-flash-free", tokens: { input: 900, output: 100, cacheRead: 0, cacheWrite: 0 }, rollup: true },
+    ],
+  };
+  const kept = dedupeSessions([native, magpie, magpie2, rollup]);
+  assert.equal(kept.length, 1);
+  assert.equal(kept[0].tokens.input, 900);
 });

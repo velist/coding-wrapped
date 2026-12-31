@@ -22,7 +22,7 @@ npx @velist/coding-wrapped
 
 在写代码的电脑上运行。首次使用时，npx 会从 [npm](https://www.npmjs.com/package/@velist/coding-wrapped) 下载工具。建议使用 Node.js 22.15+ 或 24+。当前仓库 `main` 的花费看板预览可用 `npm run demo` 查看，npm registry 已同步当前这轮视觉和计价口径。
 
-默认合并本机 Agent 日志、Magpie `~/.config/magpie/usage.jsonl` 和 CC Switch `~/.cc-switch/cc-switch.db`。同一会话有多份记录时，优先保留能读到提问内容的原生日志，外部账本只补原生日志缺少的 Token。需要单独核对某一份来源时，可以使用 `--source native`、`--source magpie` 或 `--source cc-switch`。
+默认合并本机 Agent 日志、Magpie `~/.config/magpie/usage.jsonl` 与 `usage-archive/` 轮转归档，以及 CC Switch `~/.cc-switch/cc-switch.db` 中的 `proxy_request_logs` 和 `usage_daily_rollups`。同一会话有多份记录时，优先保留能读到提问内容的原生日志，外部账本只补原生日志缺少的 Token。跨账本会按请求的提示词总量、输出量和十分钟时间窗去重，能与原生日志按 Agent 和模型完整对上的镜像汇总也会去掉。需要单独核对某一份来源时，可以使用 `--source native`、`--source magpie` 或 `--source cc-switch`。
 
 ## 长什么样
 
@@ -89,7 +89,7 @@ npx @velist/coding-wrapped --demo
 
 ## 花费估算口径
 
-第 8 页展示的是离线估算值。程序只给有明确模型名、且命中内置价表的 Token 计价。输入、输出、缓存读取和缓存写入分开计算，未署名模型、暂无内置价表的模型以及没有可比缓存写入价的字段会单独列出。
+第 8 页展示的是离线估算值。程序只给有明确模型名、且命中内置价表的 Token 计价。输入、输出、缓存读取和缓存写入分开计算。Magpie 标记的 Anthropic 1 小时缓存写入按对应的 1 小时公开价计算，未署名模型、暂无内置价表的模型以及没有可比缓存写入价的字段会单独列出。
 
 - 默认显示人民币，同时保留美元金额。演示固定使用 `1 USD = 7.25 CNY`。
 - 月度柱状图按本机记录的会话开始月份归属。
@@ -121,18 +121,18 @@ npx @velist/coding-wrapped --diagnose
 npx @velist/coding-wrapped --lan
 ```
 
-`--diagnose` 会把原生日志、Magpie 和 CC Switch 作为独立来源列出来。模型偏好使用 Magpie 的 `served` 和 CC Switch 的 `model`，不会把 `provider` 或请求别名当成模型。CC Switch 的 `input_token_semantics` 会按它的定义还原新鲜输入、缓存读取和缓存写入。
+`--diagnose` 会把原生日志、Magpie 和 CC Switch 作为独立来源列出来。模型偏好使用 Magpie 的 `served` 和 CC Switch 的 `model`，不会把 `provider` 或请求别名当成模型。Magpie 会读取当前 `usage.jsonl`、`usage-archive/usage-*.jsonl` 和 `.jsonl.gz`。CC Switch 会读取明细表和历史日汇总表，`input_token_semantics` 会按它的定义还原新鲜输入、缓存读取和缓存写入。
 
 只在电脑上看，运行 `npx @velist/coding-wrapped` 即可。
 
 <details>
-<summary>下载 1.4.1 安装包，离线运行</summary>
+<summary>下载 1.4.2 安装包，离线运行</summary>
 
-在联网电脑上运行 `npm pack @velist/coding-wrapped@1.4.1`。把生成的 `.tgz` 传到装有 Node.js 的电脑，在文件所在目录运行：
+在联网电脑上运行 `npm pack @velist/coding-wrapped@1.4.2`。把生成的 `.tgz` 传到装有 Node.js 的电脑，在文件所在目录运行：
 
 ```bash
-npx --offline --yes ./velist-coding-wrapped-1.4.1.tgz --diagnose
-npx --offline --yes ./velist-coding-wrapped-1.4.1.tgz --lan
+npx --offline --yes ./velist-coding-wrapped-1.4.2.tgz --diagnose
+npx --offline --yes ./velist-coding-wrapped-1.4.2.tgz --lan
 ```
 
 </details>
@@ -171,8 +171,8 @@ npx --offline --yes ./velist-coding-wrapped-1.4.1.tgz --lan
 | `--diagnose` | 逐个列出 Agent 的覆盖日期、会话、Token 和模型，输出后退出 |
 | `--source auto` | 合并原生日志、Magpie 和 CC Switch，默认值 |
 | `--source native` | 只读取各 Agent 自己的本地日志 |
-| `--source magpie` | 只读取 Magpie `usage.jsonl` |
-| `--source cc-switch` | 只读取 CC Switch `proxy_request_logs` |
+| `--source magpie` | 只读取 Magpie 当前日志和 `usage-archive` 轮转归档 |
+| `--source cc-switch` | 只读取 CC Switch `proxy_request_logs` 与 `usage_daily_rollups` |
 | `--year 2026` | 指定统计年份，默认 2026 |
 | `--port 4173` | 端口，默认随机 |
 | `--no-open` | 不自动打开浏览器 |
@@ -210,7 +210,7 @@ npx --offline --yes ./velist-coding-wrapped-1.4.1.tgz --lan
 23. MiniMax Code — Magpie `agent=minimax-code` 或 CC Switch `app_type=mcode`。
 24. ZCode — Magpie `agent=zcode` 或 CC Switch `app_type=zcode`。
 
-Magpie 读取每次请求的 `t`、`agent`、`served`、`in`、`out`、`cache_read`、`cache_write`、`session` 和 `response_id`。CC Switch 读取 `proxy_request_logs`，按 `app_type` 识别 Agent，按 `session_id` 聚合，并兼容旧数据库字段。跨来源会做十分钟窗口去重。
+Magpie 读取当前日志和轮转归档中的每次请求，使用 `t`、`agent`、`served`、`in`、`out`、`cache_read`、`cache_write`、`cache_write_1h`、`cache_unknown`、`session` 和 `response_id`。CC Switch 读取 `proxy_request_logs` 与超过保留期后留下的 `usage_daily_rollups`，按 `app_type` 识别 Agent，按 `session_id` 聚合，并兼容旧数据库字段。跨来源会做十分钟窗口去重。
 
 </details>
 
