@@ -252,3 +252,11 @@ npm start
 - **友情链接：** [LINUX DO](https://linux.do/) - 一个面向技术爱好者的中文社区，本项目链接并认可 LINUX DO，欢迎佬友交流和反馈。
 
 2026 已归档，明年继续对账。喜欢这份档案，欢迎给 [Coding Wrapped 点个 Star](https://github.com/velist/coding-wrapped)。
+
+## 技术交流
+
+欢迎技术交流和反馈。添加微信请备注「GitHub 来的」，友好交流，共同进步。
+
+<p align="center">
+  <img src="./docs/readme/zh/wechat-qr.jpg" width="320" alt="微信二维码，添加时请备注 GitHub 来的。">
+</p>
